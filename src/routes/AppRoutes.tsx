@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 import App from "../App";
 import Home from "../pages/Landing/Home";
+import About from "../pages/Landing/About";
 import StaticPage from "../pages/StaticPage";
 
 const router = createBrowserRouter([
@@ -23,12 +24,7 @@ const router = createBrowserRouter([
 			},
 			{
 				path: "about",
-				element: (
-					<StaticPage
-						title="About Us"
-						description="Learn more about the SAAT Wash team, mission, and industrial hygiene focus."
-					/>
-				),
+				element: <About />,
 			},
 			{
 				path: "contact",
