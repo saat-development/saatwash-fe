@@ -87,7 +87,7 @@ export default function About() {
 
                         <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white p-4 shadow-[0_28px_60px_rgba(15,23,42,0.16)]">
                             <img
-                                src="/images/image.png"
+                                src="/images/about-hero.png"
                                 alt="SAAT Wash equipment"
                                 className="rounded-[1.6rem] w-full max-h-[520px] object-contain bg-slate-100"
                             />

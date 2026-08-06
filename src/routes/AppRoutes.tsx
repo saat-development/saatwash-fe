@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router-dom";
 import App from "../App";
 import Home from "../pages/Landing/Home";
 import About from "../pages/Landing/About";
+import Contact from "../pages/Landing/Contact";
 import StaticPage from "../pages/StaticPage";
 
 const router = createBrowserRouter([
@@ -28,12 +29,7 @@ const router = createBrowserRouter([
 			},
 			{
 				path: "contact",
-				element: (
-					<StaticPage
-						title="Contact"
-						description="Reach out to SAAT Wash for product questions, support, or partnership inquiries."
-					/>
-				),
+				element: <Contact />,
 			},
 			{
 				path: "privacy-policy",
