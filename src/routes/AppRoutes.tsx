@@ -3,6 +3,7 @@ import App from "../App";
 import Home from "../pages/Landing/Home";
 import About from "../pages/Landing/About";
 import Contact from "../pages/Landing/Contact";
+import ProductList from "../pages/Marketplace/ProductList";
 import StaticPage from "../pages/StaticPage";
 
 const router = createBrowserRouter([
@@ -16,12 +17,7 @@ const router = createBrowserRouter([
 			},
 			{
 				path: "marketplace",
-				element: (
-					<StaticPage
-						title="Marketplace"
-						description="Browse washing products, accessories, and service options from SAAT Wash."
-					/>
-				),
+				element: <ProductList />,
 			},
 			{
 				path: "about",

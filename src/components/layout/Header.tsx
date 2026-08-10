@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, Search, X } from "lucide-react";
 
 const navItems = [
@@ -11,6 +11,26 @@ const navItems = [
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isActiveRoute = (href: string) =>
+    href === "/" ? location.pathname === "/" : location.pathname === href || location.pathname.startsWith(`${href}/`);
+
+  useEffect(() => {
+    if (location.pathname === "/marketplace") {
+      const params = new URLSearchParams(location.search);
+      setSearch(params.get("search") ?? "");
+      return;
+    }
+
+    setSearch("");
+  }, [location.pathname, location.search]);
+
+  const handleSearch = () => {
+    const query = search.trim();
+    navigate(query ? `/marketplace?search=${encodeURIComponent(query)}` : "/marketplace");
+  };
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/85 backdrop-blur">
@@ -34,7 +54,11 @@ export default function Header() {
             <Link
               key={item.label}
               to={item.href}
-              className="font-bold text-slate-700 hover:text-[#0f2f6d]"
+              className={`relative pb-1 font-bold transition ${
+                isActiveRoute(item.href)
+                  ? "text-[#0f2f6d] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#0f2f6d]"
+                  : "text-slate-700 hover:text-[#0f2f6d]"
+              }`}
             >
               {item.label}
             </Link>
@@ -42,18 +66,30 @@ export default function Header() {
         </nav>
 
         {/* Search */}
-        <div className="relative min-w-0 w-[clamp(5.5rem,28vw,16rem)] shrink md:shrink-0">
+        <form
+          role="search"
+          className="relative min-w-0 w-[clamp(5.5rem,28vw,16rem)] shrink md:shrink-0"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSearch();
+          }}
+        >
           <input
-            type="text"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
             placeholder="Search products..."
             className="w-full rounded-full border border-slate-300 bg-[#eef2fb] py-2 pl-5 pr-10 text-slate-700 placeholder:text-slate-400 outline-none focus:border-[#0f2f6d]"
           />
 
-          <Search
-            size={18}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500"
-          />
-        </div>
+          <button
+            type="submit"
+            aria-label="Search products"
+            className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-500 transition hover:text-[#0f2f6d]"
+          >
+            <Search size={18} />
+          </button>
+        </form>
 
         <button
           type="button"
@@ -73,7 +109,11 @@ export default function Header() {
               <Link
                 key={item.label}
                 to={item.href}
-                className="rounded-lg px-3 py-2 font-semibold text-slate-700 transition hover:bg-white hover:text-[#0f2f6d]"
+                className={`rounded-lg px-3 py-2 font-semibold transition ${
+                  isActiveRoute(item.href)
+                    ? "bg-[#eef4ff] text-[#0f2f6d]"
+                    : "text-slate-700 hover:bg-white hover:text-[#0f2f6d]"
+                }`}
                 onClick={() => setMobileMenuOpen(false)}
               >
                 {item.label}

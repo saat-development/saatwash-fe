@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 .env
+.git_disabled
 
 
 # Editor directories and files
@@ -24,3 +25,4 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.git_disabled/ 

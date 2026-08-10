@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { useLocation } from "react-router-dom";
 import {
     Phone,
     Mail,
@@ -44,11 +45,21 @@ const serviceHours = [
 ];
 
 export default function Contact() {
+    const location = useLocation();
     const [fullName, setFullName] = useState("");
     const [email, setEmail] = useState("");
     const [subject, setSubject] = useState("Technical Support");
     const [message, setMessage] = useState("");
     const [statusMessage, setStatusMessage] = useState("");
+
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const nextSubject = params.get("subject");
+        const nextMessage = params.get("message");
+
+        setSubject(nextSubject ?? "Technical Support");
+        setMessage(nextMessage ?? "");
+    }, [location.search]);
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
