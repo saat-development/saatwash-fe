@@ -4,6 +4,7 @@ import Home from "../pages/Landing/Home";
 import About from "../pages/Landing/About";
 import Contact from "../pages/Landing/Contact";
 import ProductList from "../pages/Marketplace/ProductList";
+import ProductDetail from "../pages/Marketplace/ProductDetail";
 import StaticPage from "../pages/StaticPage";
 
 const router = createBrowserRouter([
@@ -18,6 +19,10 @@ const router = createBrowserRouter([
 			{
 				path: "marketplace",
 				element: <ProductList />,
+			},
+			{
+				path: "marketplace/product/:id",
+				element: <ProductDetail />,
 			},
 			{
 				path: "about",

@@ -15,6 +15,8 @@ export interface Product {
     rating?: number;
     reviews?: number;
     stock?: number;
+    capacity?: string;
+    specs?: string[];
 }
 
 export interface ProductFilter {

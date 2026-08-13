@@ -11,17 +11,17 @@ export const products: Product[] = [
         brand: "SAAT Wash",
         price: 899,
         currency: "USD",
-        image:
-            "/images/products/home-washing-machine.png",
+        image: "/images/products/home-washing-machine.png",
         rating: 4.8,
         reviews: 25,
         stock: 10,
+        specs: ["Smart control", "Energy efficient", "10kg capacity"],
     },
     {
         id: "wm-home-002",
         name: "Modern Washing Machine",
         description:
-            "Modern and efficient washing machine designed for comfortable home laudry.",
+            "Modern and efficient washing machine designed for comfortable home laundry.",
         type: "washing-machine",
         category: "home",
         brand: "SAAT Wash",
@@ -31,22 +31,23 @@ export const products: Product[] = [
         rating: 4.6,
         reviews: 18,
         stock: 12,
-        
+        specs: ["Quick wash", "Low noise", "8kg capacity"],
     },
     {
         id: "wm-home-003",
         name: "Smart Home Washing Machine",
         description:
-            "Smart washing machine with efficient cleaning performance for everyday family laundry .",
-            type: "washing-machine",
-            category: "home",
-            brand: "SAAT Wash",
-            price: 899,
-            currency: "USD",
-            image: "/images/products/home-washing-machine-3.png",
-            rating: 4.8,
-            reviews: 16,
-            stock: 8,
+            "Smart washing machine with efficient cleaning performance for everyday family laundry.",
+        type: "washing-machine",
+        category: "home",
+        brand: "SAAT Wash",
+        price: 899,
+        currency: "USD",
+        image: "/images/products/home-washing-machine-3.png",
+        rating: 4.8,
+        reviews: 16,
+        stock: 8,
+        specs: ["Smart control", "Energy efficient", "10kg capacity"],
     },
     {
         id: "wm-business-001",
@@ -58,11 +59,11 @@ export const products: Product[] = [
         brand: "SAAT Wash",
         price: 2500,
         currency: "USD",
-        image:
-            "/images/products/business-washing-machine.png",
+        image: "/images/products/business-washing-machine.png",
         rating: 4.9,
         reviews: 18,
         stock: 5,
+        specs: ["Commercial grade", "Heavy duty", "25kg capacity"],
     },
     {
         id: "board-samsung-001",
@@ -74,11 +75,11 @@ export const products: Product[] = [
         brand: "Samsung",
         price: 120,
         currency: "USD",
-        image:
-            "/images/products/samsung-board.png",
+        image: "/images/products/samsung-board.png",
         rating: 4.7,
         reviews: 12,
         stock: 20,
+        specs: ["OEM compatible", "Circuit tested", "Replacement board"],
     },
     {
         id: "board-lg-001",
@@ -90,11 +91,10 @@ export const products: Product[] = [
         brand: "LG",
         price: 150,
         currency: "USD",
-        image:
-            "/images/products/lg-board.png",
+        image: "/images/products/lg-board.png",
         rating: 4.6,
         reviews: 9,
         stock: 15,
+        specs: ["OEM compatible", "Stable performance", "Replacement board"],
     }
-
 ];

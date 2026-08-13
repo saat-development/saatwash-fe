@@ -36,14 +36,20 @@ function ProductCard({ product }: Props) {
         <article className="group relative flex flex-col overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_20px_45px_rgba(15,47,109,0.12)]">
             
             <div className="relative aspect-square overflow-hidden bg-slate-50">
-                <img
-                    src={imgError ? FALLBACK_IMAGE : product.image}
-                    alt={product.name}
-                    loading="lazy"
-                    onError={() => setImgError(true)}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/20 via-transparent to-transparent" />
+                <Link
+                    to={`/marketplace/product/${product.id}`}
+                    className="block h-full w-full"
+                    aria-label={`View ${product.name} details`}
+                >
+                    <img
+                        src={imgError ? FALLBACK_IMAGE : product.image}
+                        alt={product.name}
+                        loading="lazy"
+                        onError={() => setImgError(true)}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/20 via-transparent to-transparent" />
+                </Link>
 
                 
                 <span
