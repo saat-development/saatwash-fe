@@ -15,10 +15,13 @@ import {
 } from "lucide-react";
 
 import { products } from "../../lib/mock/products";
+import { useCartStore } from "../../store/cartStore";
 
 const ProductDetail = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const addToCart = useCartStore(
+    (state) => state.addToCart);
     const product = products.find((item) => item.id === id);
     const [quantity, setQuantity] = useState(1);
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -80,26 +83,14 @@ const ProductDetail = () => {
     };
 
     const handleAddToCart = () => {
-        console.log("Add to cart:", {
-            productId: product.id,
-            quantity,
-        });
+        addToCart(product, quantity);
+
+        navigate("/marketplace/cart");
     };
 
+    // Checkout is intentionally deferred to a later release. The Buy Now
+    // button stays disabled until a checkout flow is implemented.
     const checkoutEnabled = false;
-
-    const handleBuyNow = () => {
-        if (!checkoutEnabled) {
-            return;
-        }
-
-        navigate("/marketplace/checkout", {
-            state: {
-                productId: product.id,
-                quantity,
-            },
-        });
-    };
 
     const handlePreviousImage = () => {
         setSelectedImageIndex((current) =>
@@ -327,7 +318,6 @@ const ProductDetail = () => {
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={handleBuyNow}
                                         disabled={!isInStock || !checkoutEnabled}
                                         className="flex h-[52px] items-center justify-center gap-3 rounded-xl bg-[#0f3f9f] px-5 text-base font-semibold text-white shadow-[0_10px_20px_rgba(15,63,159,0.18)] transition hover:bg-[#0c3382] disabled:cursor-not-allowed disabled:opacity-50"
                                     >

@@ -202,10 +202,11 @@ export default function Contact() {
                                         onChange={(event) => setSubject(event.target.value)}
                                         className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                                     >
-                                        <option value="Technical Support">Technical Support</option>
-                                        <option value="Product Inquiry">Product Inquiry</option>
-                                        <option value="Sales">Sales</option>
-                                        <option value="Partnership">Partnership</option>
+                                         <option value="Technical Support">Technical Support</option>
+                                         <option value="Product Inquiry">Product Inquiry</option>
+                                         <option value="Order Inquiry">Order Inquiry</option>
+                                         <option value="Sales">Sales</option>
+                                         <option value="Partnership">Partnership</option>
                                     </select>
                                 </div>
                                 <div>
