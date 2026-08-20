@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import type { ProductType } from "@/types/product";
 import { products } from "@/lib/mock/products";
 
 import CategorySidebar from "@/components/marketplace/CategorySidebar";
 import MarketplaceHeader from "@/components/marketplace/MarketplaceHeader";
 import ProductGrid from "@/components/marketplace/ProductGrid";
-import { useCartStore } from "@/store/cartStore";
 
-import { ArrowDownNarrowWide, ListFilter, ShoppingCart } from "lucide-react";
+import { ArrowDownNarrowWide, ListFilter } from "lucide-react";
 
 type SortOption = "default" | "price-low" | "price-high";
 
@@ -29,9 +28,6 @@ export default function ProductList() {
     const [search, setSearch] = useState(searchParams.get("search") ?? "");
     const [selectedCategory, setSelectedCategory] = useState<ProductType | "all">("all");
     const [sort, setSort] = useState<SortOption>("default");
-    const totalItems = useCartStore((state) =>
-        state.items.reduce((total, item) => total + item.quantity, 0)
-    );
 
     useEffect(() => {
         const query = searchParams.get("search") ?? "";
@@ -119,20 +115,6 @@ export default function ProductList() {
                                     </div>
 
                                     <div className="flex flex-wrap items-center gap-3">
-                                        <Link
-                                            to="/marketplace/cart"
-                                            className="relative inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white py-2.5 pl-4 pr-4 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-[#0f2f6d]"
-                                            aria-label={`Cart with ${totalItems} ${totalItems === 1 ? "item" : "items"}`}
-                                        >
-                                            <ShoppingCart className="h-4 w-4 text-blue-700" />
-                                            Cart
-                                            {totalItems > 0 ? (
-                                                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0f3f9f] px-1 text-[10px] font-bold text-white">
-                                                    {totalItems}
-                                                </span>
-                                            ) : null}
-                                        </Link>
-
                                         <div className="relative">
                                             <select
                                                 value={sort}

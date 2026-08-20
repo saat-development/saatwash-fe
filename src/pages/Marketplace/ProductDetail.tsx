@@ -9,19 +9,15 @@ import {
     Plus,
     RotateCcw,
     ShieldCheck,
-    ShoppingCart,
     Truck,
     Wrench,
 } from "lucide-react";
 
 import { products } from "../../lib/mock/products";
-import { useCartStore } from "../../store/cartStore";
 
 const ProductDetail = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const addToCart = useCartStore(
-    (state) => state.addToCart);
     const product = products.find((item) => item.id === id);
     const [quantity, setQuantity] = useState(1);
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -82,15 +78,14 @@ const ProductDetail = () => {
         setQuantity((current) => Math.max(current - 1, 1));
     };
 
-    const handleAddToCart = () => {
-        addToCart(product, quantity);
+    const handleShopNow = () => {
+        const subject = encodeURIComponent("Order Inquiry");
+        const message = encodeURIComponent(
+            `I would like to order the following product:\n\nProduct: ${product.name}\nSKU: ${product.id.toUpperCase()}\nQuantity: ${quantity}\nPrice: ${formattedPrice}`
+        );
 
-        navigate("/marketplace/cart");
+        navigate(`/contact?subject=${subject}&message=${message}`);
     };
-
-    // Checkout is intentionally deferred to a later release. The Buy Now
-    // button stays disabled until a checkout flow is implemented.
-    const checkoutEnabled = false;
 
     const handlePreviousImage = () => {
         setSelectedImageIndex((current) =>
@@ -306,22 +301,14 @@ const ProductDetail = () => {
                                     </div>
                                 </div>
 
-                                <div className="mt-8 grid grid-cols-2 gap-3 sm:max-w-[520px]">
+                                <div className="mt-8 sm:max-w-[520px]">
                                     <button
                                         type="button"
-                                        onClick={handleAddToCart}
+                                        onClick={handleShopNow}
                                         disabled={!isInStock}
-                                        className="flex h-[52px] items-center justify-center gap-3 rounded-xl border border-[#0f3f9f] bg-white px-5 text-base font-semibold text-[#0f3f9f] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="flex h-[52px] w-full items-center justify-center gap-3 rounded-xl bg-[#0f3f9f] px-5 text-base font-semibold text-white shadow-[0_10px_20px_rgba(15,63,159,0.18)] transition hover:bg-[#0c3382] disabled:cursor-not-allowed disabled:opacity-50"
                                     >
-                                        <ShoppingCart size={18} />
-                                        Add to Cart
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={!isInStock || !checkoutEnabled}
-                                        className="flex h-[52px] items-center justify-center gap-3 rounded-xl bg-[#0f3f9f] px-5 text-base font-semibold text-white shadow-[0_10px_20px_rgba(15,63,159,0.18)] transition hover:bg-[#0c3382] disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                        Buy Now
+                                        Shop Now
                                     </button>
                                 </div>
 
