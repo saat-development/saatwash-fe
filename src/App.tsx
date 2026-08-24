@@ -1,7 +1,7 @@
-import { useEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
-import Header from "./components/layout/Header";
-import Footer from "./components/layout/Footer";
+import { useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import Header from './components/layout/Header';
+import Footer from './components/layout/Footer';
 
 function App() {
   const location = useLocation();
@@ -11,7 +11,7 @@ function App() {
       return;
     }
 
-    window.scrollTo({ top: 0, behavior: "auto" });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [location.pathname, location.hash]);
 
   return (

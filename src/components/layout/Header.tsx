@@ -1,35 +1,37 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, Search, X } from "lucide-react";
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, Search, X } from 'lucide-react';
 
 const navItems = [
-  { label: "Home", href: "/" },
-  { label: "Marketplace", href: "/marketplace" },
-  { label: "About Us", href: "/about" },
-  { label: "Contact", href: "/contact" },
+  { label: 'Home', href: '/' },
+  { label: 'Marketplace', href: '/marketplace' },
+  { label: 'About Us', href: '/about' },
+  { label: 'Contact', href: '/contact' },
 ];
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
   const isActiveRoute = (href: string) =>
-    href === "/" ? location.pathname === "/" : location.pathname === href || location.pathname.startsWith(`${href}/`);
+    href === '/'
+      ? location.pathname === '/'
+      : location.pathname === href || location.pathname.startsWith(`${href}/`);
 
   useEffect(() => {
-    if (location.pathname === "/marketplace") {
+    if (location.pathname === '/marketplace') {
       const params = new URLSearchParams(location.search);
-      setSearch(params.get("search") ?? "");
+      setSearch(params.get('search') ?? '');
       return;
     }
 
-    setSearch("");
+    setSearch('');
   }, [location.pathname, location.search]);
 
   const handleSearch = () => {
     const query = search.trim();
-    navigate(query ? `/marketplace?search=${encodeURIComponent(query)}` : "/marketplace");
+    navigate(query ? `/marketplace?search=${encodeURIComponent(query)}` : '/marketplace');
   };
 
   return (
@@ -37,15 +39,9 @@ export default function Header() {
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Logo */}
         <div className="flex min-w-0 items-center gap-2">
-          <img
-            src="/logo.png"
-            alt="SAAT Wash"
-            className="h-8 w-8 shrink-0"
-          />
+          <img src="/logo.png" alt="SAAT Wash" className="h-8 w-8 shrink-0" />
 
-          <span className="truncate text-lg font-bold leading-none text-blue-900">
-            SAAT Wash
-          </span>
+          <span className="truncate text-lg font-bold leading-none text-blue-900">SAAT Wash</span>
         </div>
 
         {/* Navigation */}
@@ -56,8 +52,8 @@ export default function Header() {
               to={item.href}
               className={`relative pb-1 font-bold transition ${
                 isActiveRoute(item.href)
-                  ? "text-[#0f2f6d] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#0f2f6d]"
-                  : "text-slate-700 hover:text-[#0f2f6d]"
+                  ? 'text-[#0f2f6d] after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-[#0f2f6d]'
+                  : 'text-slate-700 hover:text-[#0f2f6d]'
               }`}
             >
               {item.label}
@@ -94,7 +90,7 @@ export default function Header() {
         <button
           type="button"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 text-slate-700 transition hover:bg-white md:hidden"
-          aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={mobileMenuOpen}
           onClick={() => setMobileMenuOpen((open) => !open)}
         >
@@ -111,8 +107,8 @@ export default function Header() {
                 to={item.href}
                 className={`rounded-lg px-3 py-2 font-semibold transition ${
                   isActiveRoute(item.href)
-                    ? "bg-[#eef4ff] text-[#0f2f6d]"
-                    : "text-slate-700 hover:bg-white hover:text-[#0f2f6d]"
+                    ? 'bg-[#eef4ff] text-[#0f2f6d]'
+                    : 'text-slate-700 hover:bg-white hover:text-[#0f2f6d]'
                 }`}
                 onClick={() => setMobileMenuOpen(false)}
               >

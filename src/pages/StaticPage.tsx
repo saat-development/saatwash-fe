@@ -10,13 +10,9 @@ export default function StaticPage({ title, description }: StaticPageProps) {
         SAAT Wash
       </p>
 
-      <h1 className="mb-4 text-3xl font-bold text-slate-900 md:text-4xl">
-        {title}
-      </h1>
+      <h1 className="mb-4 text-3xl font-bold text-slate-900 md:text-4xl">{title}</h1>
 
-      <p className="max-w-2xl text-base leading-7 text-slate-600 md:text-lg">
-        {description}
-      </p>
+      <p className="max-w-2xl text-base leading-7 text-slate-600 md:text-lg">{description}</p>
     </section>
   );
 }

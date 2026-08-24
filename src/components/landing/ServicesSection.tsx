@@ -3,16 +3,11 @@ type Service = {
   description: string;
 };
 
-export default function ServicesSection({
-  data,
-}: {
-  data: Service[];
-}) {
+export default function ServicesSection({ data }: { data: Service[] }) {
   return (
     <section className="py-20 bg-white">
       <div className="max-w-7xl mx-auto px-6">
         <div className="grid md:grid-cols-2 gap-8">
-
           {data.map((service) => (
             <div
               key={service.title}
@@ -23,13 +18,9 @@ export default function ServicesSection({
                   📍
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-slate-900">
-                    {service.title}
-                  </h3>
+                  <h3 className="text-xl font-bold text-slate-900">{service.title}</h3>
 
-                  <p className="mt-3 text-slate-600 leading-relaxed">
-                    {service.description}
-                  </p>
+                  <p className="mt-3 text-slate-600 leading-relaxed">{service.description}</p>
 
                   <div className="mt-4 flex items-center text-blue-600 font-semibold text-sm">
                     <span>Learn more</span>
@@ -39,7 +30,6 @@ export default function ServicesSection({
               </div>
             </div>
           ))}
-
         </div>
       </div>
     </section>
