@@ -1,19 +1,37 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Search, X } from 'lucide-react';
+import { Globe, Menu, Search, X } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+const navLabels = {
+  en: {
+    home: 'Home',
+    marketplace: 'Marketplace',
+    about: 'About Us',
+    contact: 'Contact',
+    searchPlaceholder: 'Search products...',
+  },
 
-const navItems = [
-  { label: 'Home', href: '/' },
-  { label: 'Marketplace', href: '/marketplace' },
-  { label: 'About Us', href: '/about' },
-  { label: 'Contact', href: '/contact' },
-];
+  km: {
+    home: 'ទំព័រដើម',
+    marketplace: 'ផលិតផល',
+    about: 'អំពីយើង',
+    contact: 'ទំនាក់ទំនង',
+    searchPlaceholder: 'ស្វែងរកផលិតផល...',
+  },
+};
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [search, setSearch] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
+  const { language, setLanguage } = useLanguage();
+  const navItems = [
+    { label: navLabels[language].home, href: '/' },
+    { label: navLabels[language].marketplace, href: '/marketplace' },
+    { label: navLabels[language].about, href: '/about' },
+    { label: navLabels[language].contact, href: '/contact' },
+  ];
   const isActiveRoute = (href: string) =>
     href === '/'
       ? location.pathname === '/'
@@ -74,7 +92,7 @@ export default function Header() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search products..."
+            placeholder={navLabels[language].searchPlaceholder}
             className="w-full rounded-full border border-slate-300 bg-[#eef2fb] py-2 pl-5 pr-10 text-slate-700 placeholder:text-slate-400 outline-none focus:border-[#0f2f6d]"
           />
 
@@ -86,7 +104,19 @@ export default function Header() {
             <Search size={18} />
           </button>
         </form>
+        {/* Language Selector */}
+        <div className="hidden items-center md:flex">
+          <button
+            type="button"
+            onClick={() => setLanguage(language === 'en' ? 'km' : 'en')}
+            className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-[#0f2f6d]"
+            aria-label="Change language"
+          >
+            <Globe size={16} />
 
+            <span>{language === 'en' ? 'EN' : 'ខ្មែរ'}</span>
+          </button>
+        </div>
         <button
           type="button"
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 text-slate-700 transition hover:bg-white md:hidden"
