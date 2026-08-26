@@ -28,7 +28,7 @@ function ProductCard({ product }: Props) {
   const isMachine = product.type === 'washing-machine';
   const outOfStock = (product.stock ?? 0) <= 0;
   const inquiryMessage = encodeURIComponent(
-    `I am interested in ${product.name}${product.brand ? ` from ${product.brand}` : ''}. Please share availability and next steps.`,
+    `I am interested in the following product:\n\nProduct: ${product.name}\nSKU: ${product.id.toUpperCase()}\nPrice: ${formatPrice(product.price, product.currency)}`,
   );
   const inquiryHref = `/contact?subject=Product%20Inquiry&message=${inquiryMessage}`;
 
