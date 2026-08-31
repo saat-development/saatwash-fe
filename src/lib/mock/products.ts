@@ -34,8 +34,7 @@ export const products: Product[] = [
   {
     id: 'wm-home-003',
     name: 'Smart Home Washing Machine',
-    description:
-      'Smart washing machine with efficient cleaning performance for everyday family laundry.',
+    description: 'Smart washing machine for efficient everyday family laundry.',
     type: 'washing-machine',
     category: 'home',
     brand: 'SAAT Wash',

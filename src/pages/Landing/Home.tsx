@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
   Heart,
+  Pause,
+  Play,
   Sparkles,
   TrendingDown,
   Users,
@@ -15,6 +18,7 @@ import {
 import { Link, useLocation } from 'react-router-dom';
 
 import { homeData } from '../../lib/mock/home';
+import { products } from '../../lib/mock/products';
 
 const trustItems = [
   'Industrial-grade machines',
@@ -26,6 +30,554 @@ const faqItems = homeData.faq.map((item, index) => ({
   ...item,
   id: index,
 }));
+
+const popularProducts = [...products]
+  .filter((p) => p.type === 'washing-machine')
+  .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviews ?? 0) - (a.reviews ?? 0));
+
+const heroImages = homeData.hero.images.length
+  ? homeData.hero.images
+  : popularProducts.slice(0, 3).map((p) => p.image);
+
+const formatPrice = (price: number, currency: string) =>
+  new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: 0,
+  }).format(price);
+
+function Reveal({
+  children,
+  className = '',
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={`transition-all duration-700 ease-out ${
+        visible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
+      } ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function WaveDivider({ flip = false, colorClassName = 'text-white' }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none -mb-px ${flip ? 'rotate-180' : ''} ${colorClassName}`}
+    >
+      <svg viewBox="0 0 1440 80" className="h-8 w-full sm:h-10 md:h-14" preserveAspectRatio="none">
+        <path
+          d="M0,32 C240,80 480,0 720,24 C960,48 1200,96 1440,40 L1440,80 L0,80 Z"
+          fill="currentColor"
+        />
+      </svg>
+    </div>
+  );
+}
+
+function BubbleField({ reducedMotion = false }: { reducedMotion?: boolean }) {
+  const bubbles = [
+    { size: 10, left: '8%', delay: 0, duration: 9 },
+    { size: 6, left: '20%', delay: 1.4, duration: 7 },
+    { size: 14, left: '34%', delay: 2.6, duration: 11 },
+    { size: 8, left: '52%', delay: 0.8, duration: 8 },
+    { size: 12, left: '68%', delay: 2, duration: 10 },
+    { size: 7, left: '82%', delay: 1, duration: 7.5 },
+    { size: 9, left: '92%', delay: 3, duration: 9.5 },
+  ];
+
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {bubbles.map((b, i) => (
+        <span
+          key={i}
+          className="absolute bottom-0 rounded-full bg-white/50 ring-1 ring-white/70 backdrop-blur-sm"
+          style={{
+            width: b.size,
+            height: b.size,
+            left: b.left,
+            animation: reducedMotion ? 'none' : `drift ${b.duration}s ease-in ${b.delay}s infinite`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function useReducedMotion() {
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotionRef = useRef(false);
+
+  useEffect(() => {
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const update = () => {
+      reducedMotionRef.current = mql.matches;
+      setReducedMotion(mql.matches);
+    };
+
+    update();
+    mql.addEventListener('change', update);
+    return () => mql.removeEventListener('change', update);
+  }, []);
+
+  return { reducedMotion, reducedMotionRef };
+}
+
+function HeroVisual() {
+  const [index, setIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const pausedRef = useRef(false);
+  const { reducedMotion, reducedMotionRef } = useReducedMotion();
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (heroImages.length <= 1 || reducedMotionRef.current || pausedRef.current) return;
+
+    const timer = setInterval(() => {
+      setIndex((i) => (i + 1) % heroImages.length);
+    }, 2500);
+
+    return () => clearInterval(timer);
+  }, [isPaused, reducedMotion]);
+
+  const togglePaused = () => {
+    setIsPaused((prev) => {
+      pausedRef.current = !prev;
+      return !prev;
+    });
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (reducedMotion) return;
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({ x: py * -10, y: px * 14 });
+  };
+
+  const handleMouseLeave = () => setTilt({ x: 0, y: 0 });
+
+  return (
+    <div
+      className="relative mx-auto w-full max-w-[280px] xs:max-w-xs sm:max-w-sm md:max-w-md"
+      style={{ perspective: '1200px' }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
+      <div className="absolute -left-4 top-10 hidden h-24 w-24 rounded-full bg-blue-200/40 blur-3xl lg:block" />
+      <div className="absolute -right-4 bottom-6 hidden h-28 w-28 rounded-full bg-cyan-200/40 blur-3xl lg:block" />
+
+      <div
+        className="relative overflow-hidden rounded-[1.5rem] bg-white p-1 shadow-[0_20px_45px_rgba(15,23,42,0.14)] transition-transform duration-300 ease-out will-change-transform"
+        style={{
+          transform: reducedMotion ? 'none' : `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
+          animation: reducedMotion ? 'none' : 'float-y 6s ease-in-out infinite',
+        }}
+      >
+        <div className="relative min-h-[300px] overflow-hidden rounded-[1.3rem] bg-[linear-gradient(180deg,#eff6ff_0%,#dbeafe_45%,#93c5fd_100%)] sm:min-h-[380px] md:min-h-[460px]">
+          {heroImages.map((src, i) =>
+            i === index ? (
+              <img
+                key={src + i}
+                src={src}
+                alt="SAAT Wash machine"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            ) : (
+              <img
+                key={src + i}
+                src={src}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover opacity-0"
+              />
+            ),
+          )}
+          {/* Preload the subsequent slide without rendering it so it is ready when autoplay advances */}
+          {heroImages[index + 1] && <link rel="preload" as="image" href={heroImages[index + 1]} />}
+
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(15,23,42,0.05)_0%,rgba(15,23,42,0.12)_100%)]" />
+
+          <div
+            className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-[linear-gradient(115deg,transparent_0%,rgba(255,255,255,0.35)_50%,transparent_100%)]"
+            style={{ animation: reducedMotion ? 'none' : 'sweep 4s ease-in-out infinite' }}
+            aria-hidden="true"
+          />
+
+          <BubbleField reducedMotion={reducedMotion} />
+
+          <div
+            className="absolute left-2 top-2 rounded-lg border border-white/60 bg-white/75 px-2.5 py-1.5 backdrop-blur sm:left-3 sm:top-3 sm:px-3 sm:py-2"
+            style={{ animation: reducedMotion ? 'none' : 'float-y 5s ease-in-out infinite' }}
+          >
+            <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-500 sm:text-[11px]">
+              Live machine overview
+            </p>
+          </div>
+
+          <div
+            className="absolute bottom-2 left-2 rounded-lg border border-white/70 bg-white/80 px-2.5 py-1.5 shadow-sm backdrop-blur sm:bottom-3 sm:left-3 sm:px-3 sm:py-2"
+            style={{ animation: reducedMotion ? 'none' : 'float-y 5.5s ease-in-out infinite 0.4s' }}
+          >
+            <div className="flex items-center justify-between gap-3 text-[10px] sm:text-xs">
+              <span className="font-semibold text-slate-800">Cycle efficiency</span>
+              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[9px] font-semibold text-blue-700 sm:text-[10px]">
+                98%
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 w-24 rounded-full bg-slate-200 sm:w-36">
+              <div className="h-1.5 w-[98%] rounded-full bg-blue-700" />
+            </div>
+          </div>
+
+          {heroImages.length > 1 && (
+            <div className="absolute bottom-2 right-2 flex items-center gap-1.5 sm:bottom-3 sm:right-3">
+              <button
+                type="button"
+                onClick={togglePaused}
+                aria-pressed={isPaused || reducedMotion}
+                aria-label={
+                  isPaused || reducedMotion
+                    ? 'Resume automatic slideshow'
+                    : 'Pause automatic slideshow'
+                }
+                disabled={reducedMotion}
+                className="flex h-7 items-center gap-1 rounded-full bg-white/80 px-2 text-[9px] font-semibold text-slate-700 shadow-sm backdrop-blur transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 sm:h-10 sm:px-2.5 sm:text-[10px]"
+              >
+                {isPaused || reducedMotion ? <Play size={12} /> : <Pause size={12} />}
+                {isPaused || reducedMotion ? 'Resume' : 'Pause'}
+              </button>
+
+              {heroImages.map((_, i) => (
+                <button
+                  key={i}
+                  aria-current={i === index}
+                  onClick={() => setIndex(i)}
+                  aria-label={`Show image ${i + 1}`}
+                  className={`h-1.5 rounded-full transition-all duration-500 ${
+                    i === index ? 'w-4 bg-white' : 'w-1.5 bg-white/50'
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PopularCarousel() {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const isResettingRef = useRef(false);
+  const isInteractingRef = useRef(false);
+  const isPausedRef = useRef(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+  const { reducedMotion } = useReducedMotion();
+
+  const togglePaused = () => {
+    setIsPaused((prev) => {
+      isPausedRef.current = !prev;
+      return !prev;
+    });
+  };
+
+  const loopedProducts = [...popularProducts, ...popularProducts, ...popularProducts];
+  useEffect(() => {
+    const el = scrollerRef.current;
+
+    if (!el || popularProducts.length === 0) return;
+
+    requestAnimationFrame(() => {
+      const oneSetWidth = el.scrollWidth / 3;
+
+      el.scrollLeft = oneSetWidth;
+    });
+  }, []);
+
+  // Track whether the carousel is on screen so the animation loop only runs while visible
+  useEffect(() => {
+    const el = scrollerRef.current;
+
+    if (!el || popularProducts.length === 0) return;
+
+    const observer = new IntersectionObserver(([entry]) => setIsVisible(entry.isIntersecting), {
+      threshold: 0.05,
+    });
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+
+    if (!el || popularProducts.length === 0) return;
+
+    const handleScroll = () => {
+      if (isResettingRef.current) return;
+
+      const oneSetWidth = el.scrollWidth / 3;
+
+      if (el.scrollLeft >= oneSetWidth * 2) {
+        isResettingRef.current = true;
+
+        el.style.scrollBehavior = 'auto';
+        el.scrollLeft -= oneSetWidth;
+
+        requestAnimationFrame(() => {
+          el.style.scrollBehavior = '';
+          isResettingRef.current = false;
+        });
+      }
+
+      if (el.scrollLeft <= 0) {
+        isResettingRef.current = true;
+
+        el.style.scrollBehavior = 'auto';
+        el.scrollLeft += oneSetWidth;
+
+        requestAnimationFrame(() => {
+          el.style.scrollBehavior = '';
+          isResettingRef.current = false;
+        });
+      }
+    };
+
+    el.addEventListener('scroll', handleScroll, {
+      passive: true,
+    });
+
+    return () => {
+      el.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
+
+  // AUTO HORIZONTAL SCROLL - only runs while the section is on screen,
+  // unpaused, and reduced-motion is not requested.
+  useEffect(() => {
+    const el = scrollerRef.current;
+
+    if (!el || popularProducts.length === 0 || !isVisible || isPaused || reducedMotion) return;
+
+    let animationFrame: number;
+    let lastTime = performance.now();
+
+    // Increase this number to make it faster
+    const speed = 55;
+
+    const animate = (currentTime: number) => {
+      const deltaTime = currentTime - lastTime;
+      lastTime = currentTime;
+
+      // Skip movement while the user is interacting/resetting, but keep the
+      // loop alive so it resumes automatically when interaction ends.
+      if (!isInteractingRef.current && !isResettingRef.current) {
+        el.scrollLeft += (speed * deltaTime) / 1000;
+      }
+
+      animationFrame = requestAnimationFrame(animate);
+    };
+
+    animationFrame = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(animationFrame);
+    };
+  }, [isVisible, isPaused, reducedMotion]);
+
+  // Arrow button scrolling
+  const scrollByCard = (direction: 1 | -1) => {
+    const el = scrollerRef.current;
+
+    if (!el) return;
+
+    const card = el.querySelector('[data-card]') as HTMLElement | null;
+
+    const amount = card ? card.offsetWidth + 24 : 320;
+
+    el.scrollBy({
+      left: direction * amount,
+      behavior: 'smooth',
+    });
+  };
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => {
+        isInteractingRef.current = true;
+      }}
+      onMouseLeave={() => {
+        isInteractingRef.current = false;
+      }}
+      onFocus={() => {
+        isInteractingRef.current = true;
+      }}
+      onBlur={(e) => {
+        // Only resume once focus has left the whole carousel, not just one card
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+          isInteractingRef.current = false;
+        }
+      }}
+      onTouchStart={() => {
+        isInteractingRef.current = true;
+      }}
+      onTouchEnd={() => {
+        isInteractingRef.current = false;
+      }}
+    >
+      {/* Pause/play control - keyboard accessible, always visible (not just on hover/desktop) */}
+      <div className="mb-3 flex justify-end px-4 sm:px-6 lg:px-8">
+        <button
+          type="button"
+          onClick={togglePaused}
+          aria-pressed={isPaused || reducedMotion}
+          aria-label={
+            isPaused || reducedMotion ? 'Resume automatic scrolling' : 'Pause automatic scrolling'
+          }
+          disabled={reducedMotion}
+          className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-blue-200 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isPaused || reducedMotion ? <Play size={13} /> : <Pause size={13} />}
+          {isPaused || reducedMotion ? 'Resume' : 'Pause'}
+        </button>
+      </div>
+
+      {/* Left fade */}
+      <div
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-slate-50 to-transparent sm:w-16"
+        aria-hidden="true"
+      />
+
+      {/* Right fade */}
+      <div
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-slate-50 to-transparent sm:w-16"
+        aria-hidden="true"
+      />
+
+      {/* Product Cards */}
+      <div
+        ref={scrollerRef}
+        className="scrollbar-hide flex gap-4 overflow-x-auto px-4 pb-3 sm:gap-6 sm:px-6 lg:px-8"
+      >
+        {loopedProducts.map((product, index) => {
+          const isClone = Math.floor(index / popularProducts.length) !== 1;
+
+          return (
+            <div
+              key={`${product.id}-${index}`}
+              data-card
+              aria-hidden={isClone}
+              {...(isClone ? ({ inert: '' } as unknown as Record<string, string>) : {})}
+              className="w-[220px] shrink-0 sm:w-[280px] lg:w-[300px]"
+            >
+              <Reveal delay={(index % popularProducts.length) * 60}>
+                <article className="group flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1.5 hover:shadow-xl">
+                  {/* Image */}
+                  <div className="relative flex h-44 items-center justify-center overflow-hidden bg-[linear-gradient(180deg,#eff6ff_0%,#dbeafe_100%)] p-4 sm:h-56 sm:p-6 lg:h-64">
+                    <div
+                      className="absolute h-40 w-40 rounded-full bg-white/60 blur-2xl"
+                      aria-hidden="true"
+                    />
+
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      loading="lazy"
+                      className="relative h-full w-full object-contain drop-shadow-[0_18px_18px_rgba(15,23,42,0.12)] transition duration-500 group-hover:scale-105"
+                    />
+                  </div>
+
+                  {/* Content */}
+                  <div className="flex flex-1 flex-col p-4 sm:p-5">
+                    <h3 className="text-base font-semibold text-slate-950 sm:text-lg">
+                      {product.name}
+                    </h3>
+
+                    <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">
+                      {product.description}
+                    </p>
+
+                    {/* Price */}
+                    <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+                      <span className="text-sm font-semibold text-slate-900 sm:text-base">
+                        {formatPrice(product.price, product.currency)}
+                      </span>
+
+                      <Link
+                        to={`/marketplace/product/${product.id}`}
+                        aria-label={`View ${product.name}`}
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 transition hover:gap-2 hover:text-blue-800"
+                      >
+                        View
+                        <ArrowRight size={14} />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              </Reveal>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Buttons */}
+      <div className="mt-6 hidden items-center justify-center gap-3 sm:flex">
+        <button
+          type="button"
+          onClick={() => scrollByCard(-1)}
+          aria-label="Scroll left"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:text-blue-700 hover:shadow-md"
+        >
+          <ArrowLeft size={16} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => scrollByCard(1)}
+          aria-label="Scroll right"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:text-blue-700 hover:shadow-md"
+        >
+          <ArrowRight size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
   const [activeFaq, setActiveFaq] = useState(0);
@@ -48,29 +600,95 @@ export default function Home() {
   }, [location]);
 
   return (
-    <div className="bg-[linear-gradient(180deg,#f8fbff_0%,#f6f8fd_42%,#eef4ff_100%)] text-slate-900">
-      <section className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-14">
+    <div
+      className="overflow-x-hidden bg-[linear-gradient(180deg,#f8fbff_0%,#f6f8fd_42%,#eef4ff_100%)] text-slate-900"
+      style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+    >
+      <style>{`
+        @keyframes drift {
+          0%   { transform: translateY(0) scale(1); opacity: 0; }
+          10%  { opacity: 0.7; }
+          90%  { opacity: 0.4; }
+          100% { transform: translateY(-220px) scale(1.15); opacity: 0; }
+        }
+        @keyframes spin-slow {
+          to { transform: rotate(360deg); }
+        }
+        @keyframes spin-slow-reverse {
+          to { transform: rotate(-360deg); }
+        }
+        @keyframes float-y {
+          0%, 100% { transform: translateY(0); }
+          50%      { transform: translateY(-8px); }
+        }
+        @keyframes sweep {
+          0%   { transform: translateX(-20%); opacity: 0; }
+          15%  { opacity: 0.9; }
+          55%  { opacity: 0; }
+          100% { transform: translateX(320%); opacity: 0; }
+        }
+        @keyframes bob {
+          0%, 100% { transform: translateY(0) rotate(-2deg); }
+          50%      { transform: translateY(-6px) rotate(2deg); }
+        }
+        .font-display { font-family: 'Fraunces', serif; }
+        .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          *,
+          *::before,
+          *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+          }
+        }
+      `}</style>
+
+      <section className="relative mx-auto grid max-w-6xl gap-8 overflow-hidden px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-16">
         <div className="max-w-xl">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-blue-700">
             <Sparkles size={12} />
             Next-gen industrial care
           </div>
 
-          <h1 className="max-w-lg whitespace-pre-line text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-slate-950 sm:text-5xl lg:text-6xl">
-            {homeData.hero.title}
+          <h1 className="font-display max-w-lg whitespace-pre-line text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-slate-950 sm:text-4xl sm:leading-[1.05] md:text-5xl lg:text-6xl">
+            {homeData.hero.title.split('\n').map((line, i) => (
+              <span
+                key={i}
+                className={
+                  i === 1
+                    ? 'bg-gradient-to-r from-blue-700 to-sky-500 bg-clip-text text-transparent'
+                    : ''
+                }
+              >
+                {line}
+                {i === 0 && <br />}
+              </span>
+            ))}
           </h1>
 
-          <p className="mt-4 max-w-lg text-base leading-7 text-slate-600 sm:text-lg">
+          <p className="mt-4 max-w-lg text-sm leading-6 text-slate-600 sm:text-base sm:leading-7 lg:text-lg">
             {homeData.hero.description}
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               to="/marketplace"
-              className="inline-flex items-center gap-2 rounded-full bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_35px_rgba(15,47,109,0.20)] transition hover:-translate-y-0.5 hover:bg-blue-800"
+              className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_35px_rgba(15,47,109,0.20)] transition hover:-translate-y-0.5 hover:bg-blue-800"
             >
-              {homeData.hero.primaryButton}
-              <ArrowRight size={16} />
+              <span className="absolute inset-0 -translate-x-full bg-white/20 transition-transform duration-500 group-hover:translate-x-0" />
+              <span className="relative">{homeData.hero.primaryButton}</span>
+              <ArrowRight
+                size={16}
+                className="relative transition-transform group-hover:translate-x-1"
+              />
             </Link>
 
             <Link
@@ -81,81 +699,42 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="mt-6 grid gap-2 sm:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {trustItems.map((item) => (
               <div
                 key={item}
-                className="flex items-center gap-2 rounded-xl border border-white/80 bg-white/90 px-3 py-2.5 text-sm text-slate-600 shadow-sm backdrop-blur"
+                className="flex items-center gap-2 rounded-xl border border-white/80 bg-white/90 px-3 py-2.5 text-sm text-slate-600 shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:shadow-md"
               >
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
                   <Check size={13} />
                 </div>
-
                 <span className="min-w-0 leading-5">{item}</span>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-md">
-          <div className="absolute -left-4 top-10 hidden h-24 w-24 rounded-full bg-blue-200/40 blur-3xl lg:block" />
-
-          <div className="absolute -right-4 bottom-6 hidden h-28 w-28 rounded-full bg-cyan-200/40 blur-3xl lg:block" />
-
-          <div className="overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white p-3 shadow-[0_20px_45px_rgba(15,23,42,0.14)]">
-            <div className="relative min-h-[460px] overflow-hidden rounded-[1.2rem] bg-[linear-gradient(180deg,#eff6ff_0%,#dbeafe_45%,#93c5fd_100%)]">
-              <img
-                src={homeData.hero.image}
-                alt="SAAT Wash hero machine"
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-
-              <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(15,23,42,0.05)_0%,rgba(15,23,42,0.12)_100%)]" />
-
-              <div className="absolute left-3 top-3 rounded-lg border border-white/60 bg-white/75 px-3 py-2 backdrop-blur">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                  Live machine overview
-                </p>
-              </div>
-
-              <div className="absolute bottom-3 left-3 rounded-lg border border-white/70 bg-white/80 px-3 py-2 shadow-sm backdrop-blur">
-                <div className="flex items-center justify-between gap-3 text-xs">
-                  <span className="font-semibold text-slate-800">Cycle efficiency</span>
-
-                  <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
-                    98%
-                  </span>
-                </div>
-
-                <div className="mt-1.5 h-1.5 w-36 rounded-full bg-slate-200">
-                  <div className="h-1.5 w-[98%] rounded-full bg-blue-700" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <HeroVisual />
       </section>
 
       <section
         id="benefits"
-        className="scroll-mt-20 mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14"
+        className="scroll-mt-20 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
       >
-        <div className="text-center">
+        <Reveal className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
             Benefits of SAAT Wash
           </p>
-
-          <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">
+          <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
             Designed to Make Laundry Smarter
           </h2>
-
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600">
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
             Our solutions help businesses and property owners improve efficiency, reliability, and
             the overall laundry experience.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {homeData.benefits.map((benefit, index) => {
             const icons = [
               <TrendingDown size={21} />,
@@ -165,141 +744,185 @@ export default function Home() {
             ];
 
             return (
-              <article
-                key={benefit.title}
-                className="rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
-              >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                  {icons[index]}
-                </div>
-
-                <h3 className="mt-4 text-lg font-semibold text-slate-950">{benefit.title}</h3>
-
-                <p className="mt-2 text-sm leading-6 text-slate-600">{benefit.description}</p>
-              </article>
+              <Reveal key={benefit.title} delay={index * 90}>
+                <article className="h-full rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+                    {icons[index]}
+                  </div>
+                  <h3 className="mt-4 text-lg font-semibold text-slate-950">{benefit.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">{benefit.description}</p>
+                </article>
+              </Reveal>
             );
           })}
         </div>
       </section>
 
-      <section id="services" className="scroll-mt-20 mx-auto max-w-6xl px-4 pb-8 sm:px-6 lg:px-8">
-        <div className="grid gap-4 rounded-[1.6rem] border border-slate-200 bg-white p-4 shadow-[0_16px_45px_rgba(15,23,42,0.05)] md:grid-cols-2">
+      <div className="text-white">
+        <WaveDivider colorClassName="text-white" />
+      </div>
+
+      <section
+        id="popular"
+        className="relative overflow-hidden bg-slate-50 py-10 sm:py-16 lg:py-24"
+      >
+        <div className="pointer-events-none absolute inset-0">
+          <div className="absolute -left-32 top-20 h-72 w-72 rounded-full bg-blue-100/60 blur-3xl" />
+          <div className="absolute -right-32 bottom-10 h-80 w-80 rounded-full bg-cyan-100/60 blur-3xl" />
+        </div>
+
+        <Reveal className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl text-center">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-700 shadow-sm sm:px-4 sm:py-2 sm:text-xs">
+              <span className="h-2 w-2 rounded-full bg-blue-600" />
+              Fan Favorites
+            </div>
+
+            <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-slate-950 sm:text-3xl lg:text-4xl xl:text-5xl">
+              Our Best-Selling
+              <span className="block text-blue-600">Machines</span>
+            </h2>
+
+            <p className="mx-auto mt-5 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7 lg:text-lg">
+              Discover the machines trusted by households and property owners. Designed for reliable
+              performance, smarter operation, and everyday convenience.
+            </p>
+          </div>
+
+          <div className="mx-auto mt-8 flex items-center justify-center gap-3">
+            <div className="h-px w-12 bg-slate-200" />
+            <div className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+            <div className="h-px w-12 bg-slate-200" />
+          </div>
+
+          <div className="relative mt-10 sm:mt-12">
+            <PopularCarousel />
+          </div>
+
+          <div className="mt-7 text-center">
+            <p className="text-xs font-medium text-slate-400">
+              ← Swipe or scroll to explore more machines →
+            </p>
+          </div>
+        </Reveal>
+      </section>
+
+      <section
+        id="services"
+        className="scroll-mt-20 mx-auto max-w-6xl px-4 pb-8 pt-8 sm:px-6 sm:pt-10 lg:px-8"
+      >
+        <div className="grid grid-cols-1 gap-4 rounded-[1.6rem] border border-slate-200 bg-white p-3 shadow-[0_16px_45px_rgba(15,23,42,0.05)] sm:p-4 md:grid-cols-2">
           {homeData.services.map((service, index) => (
-            <article
-              key={service.title}
-              className="rounded-[1.3rem] border border-slate-200 bg-white p-5 transition duration-300 hover:-translate-y-1 hover:shadow-lg"
-            >
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                {index === 0 ? <Warehouse size={20} /> : <Waves size={20} />}
-              </div>
-
-              <h2 className="text-xl font-semibold tracking-[-0.03em] text-slate-950">
-                {service.title}
-              </h2>
-
-              <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
-                {service.description}
-              </p>
-
-              <ul className="mt-4 space-y-2 text-sm text-slate-700">
-                <li className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
-                    <Check size={13} />
-                  </span>
-
-                  <span className="leading-5">Multi-site readiness</span>
-                </li>
-
-                <li className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
-                    <Check size={13} />
-                  </span>
-
-                  <span className="leading-5">Professional installation and handover</span>
-                </li>
-              </ul>
-
-              <Link
-                to="/marketplace"
-                className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-blue-800"
-              >
-                {index === 0 ? 'Manage Fleet' : 'Shop Collection'}
-
-                <ArrowRight size={14} />
-              </Link>
-            </article>
+            <Reveal key={service.title} delay={index * 100}>
+              <article className="h-full rounded-[1.3rem] border border-slate-200 bg-white p-5 transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+                  {index === 0 ? <Warehouse size={20} /> : <Waves size={20} />}
+                </div>
+                <h2 className="text-lg font-semibold tracking-[-0.03em] text-slate-950 sm:text-xl">
+                  {service.title}
+                </h2>
+                <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
+                  {service.description}
+                </p>
+                <ul className="mt-4 space-y-2 text-sm text-slate-700">
+                  <li className="flex items-center gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+                      <Check size={13} />
+                    </span>
+                    <span className="leading-5">Multi-site readiness</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+                      <Check size={13} />
+                    </span>
+                    <span className="leading-5">Professional installation and handover</span>
+                  </li>
+                </ul>
+                <Link
+                  to="/marketplace"
+                  className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-blue-800"
+                >
+                  {index === 0 ? 'Manage Fleet' : 'Shop Collection'}
+                  <ArrowRight size={14} />
+                </Link>
+              </article>
+            </Reveal>
           ))}
         </div>
       </section>
 
       <section
         id="how-it-works"
-        className="scroll-mt-20 mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14"
+        className="scroll-mt-20 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
       >
-        <div className="text-center">
+        <Reveal className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
             How It Works
           </p>
-
-          <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">
+          <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
             A Simple Path to Smarter Laundry
           </h2>
-
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600">
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
             From understanding your needs to getting your equipment ready, SAAT Wash helps make the
             process simple.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {homeData.howItWorks.map((step, index) => (
-            <article
-              key={step.title}
-              className="relative rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
-            >
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-700 text-sm font-bold text-white">
-                {String(index + 1).padStart(2, '0')}
-              </div>
-
-              <h3 className="mt-4 text-lg font-semibold text-slate-950">{step.title}</h3>
-
-              <p className="mt-2 text-sm leading-6 text-slate-600">{step.description}</p>
-
-              {index < homeData.howItWorks.length - 1 && (
-                <div className="absolute right-[-17px] top-11 z-10 hidden h-8 w-8 items-center justify-center rounded-full border border-blue-100 bg-white text-blue-700 shadow-sm lg:flex">
-                  <ArrowRight size={13} />
+            <Reveal key={step.title} delay={index * 90}>
+              <article className="relative h-full rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-700 text-sm font-bold text-white">
+                  {String(index + 1).padStart(2, '0')}
                 </div>
-              )}
-            </article>
+                <h3 className="mt-4 text-lg font-semibold text-slate-950">{step.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{step.description}</p>
+
+                {index < homeData.howItWorks.length - 1 && (
+                  <div className="absolute right-[-17px] top-11 z-10 hidden h-8 w-8 items-center justify-center rounded-full border border-blue-100 bg-white text-blue-700 shadow-sm lg:flex">
+                    <ArrowRight size={13} />
+                  </div>
+                )}
+              </article>
+            </Reveal>
           ))}
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-5 px-4 py-8 sm:px-6 lg:grid-cols-[0.95fr_1fr] lg:px-8 lg:py-12">
-        <div className="relative overflow-hidden rounded-[1.5rem] border border-slate-200 bg-[linear-gradient(160deg,#eff6ff_0%,#ffffff_52%,#dbeafe_100%)] p-4 shadow-[0_14px_40px_rgba(15,23,42,0.07)]">
+      <section className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 py-8 sm:px-6 lg:grid-cols-[0.95fr_1fr] lg:px-8 lg:py-12">
+        <Reveal className="relative overflow-hidden rounded-[1.5rem] border border-slate-200 bg-[linear-gradient(160deg,#eff6ff_0%,#ffffff_52%,#dbeafe_100%)] p-5 shadow-[0_14px_40px_rgba(15,23,42,0.07)]">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.14),transparent_30%)]" />
 
-          <div className="relative overflow-hidden rounded-[1.2rem] bg-white">
-            <img
-              src={homeData.about.image}
-              alt="About SAAT Wash"
-              loading="lazy"
-              className="block h-[260px] w-full object-cover sm:h-[300px]"
-            />
+          <div className="group relative mx-auto w-fit">
+            <div className="relative aspect-[3/4] w-52 overflow-hidden rounded-[1.4rem] shadow-[0_24px_50px_rgba(15,23,42,0.2)] transition-transform duration-500 group-hover:scale-[1.02] sm:w-64 md:w-72">
+              <img
+                src={homeData.about.image}
+                alt="About SAAT Wash"
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+              />
+            </div>
+
+            <div
+              className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-white/70 bg-white/95 px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-md backdrop-blur"
+              style={{ animation: 'bob 4s ease-in-out infinite' }}
+            >
+              <Sparkles size={13} />
+              IoT Enabled
+            </div>
           </div>
 
-          <div className="relative mt-4 rounded-[1.2rem] border border-white/80 bg-white/90 p-4 shadow-sm backdrop-blur">
+          <div className="relative mt-6 rounded-[1.2rem] border border-white/80 bg-white/90 p-4 shadow-sm backdrop-blur">
             <p className="text-[12px] font-semibold uppercase tracking-[0.24em] text-blue-700">
               Feature spotlight
             </p>
-
-            <h3 className="mt-1.5 text-xl font-semibold text-slate-950">The SAAT One Ultra</h3>
-
-            <p className="mt-1.5 max-w-sm text-base leading-6 text-slate-600">
+            <h3 className="mt-1.5 text-lg font-semibold text-slate-950 sm:text-xl">
+              The SAAT One Ultra
+            </h3>
+            <p className="mt-1.5 max-w-sm text-sm leading-6 text-slate-600 sm:text-base">
               A premium solution for homes and smaller facilities that want clean cycles, quiet
               operation, and polished results.
             </p>
-
             <Link
               to="/marketplace"
               className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-blue-700 shadow-sm ring-1 ring-blue-100"
@@ -308,63 +931,63 @@ export default function Home() {
               <ArrowRight size={13} />
             </Link>
           </div>
-        </div>
+        </Reveal>
 
-        <div className="space-y-3 rounded-[1.5rem] border border-slate-200 bg-white p-6 text-center shadow-[0_14px_40px_rgba(15,23,42,0.05)]">
-          <h2 className="text-3xl font-semibold tracking-[-0.04em] text-slate-950">
+        <Reveal
+          delay={120}
+          className="space-y-3 rounded-[1.5rem] border border-slate-200 bg-white p-5 text-center shadow-[0_14px_40px_rgba(15,23,42,0.05)] sm:p-6"
+        >
+          <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl">
             {homeData.about.title}
           </h2>
+          <p className="text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+            {homeData.about.description}
+          </p>
 
-          <p className="text-base leading-7 text-slate-600">{homeData.about.description}</p>
-
-          <div className="grid gap-3 pt-4 sm:grid-cols-2">
-            <div className="rounded-[1.2rem] bg-blue-700 p-4 text-white">
+          <div className="grid grid-cols-1 gap-3 pt-4 sm:grid-cols-2">
+            <div className="rounded-[1.2rem] bg-blue-700 p-4 text-white transition hover:-translate-y-1">
               <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600">
                 <Heart size={20} />
               </div>
-
-              <h3 className="text-xl font-semibold">{homeData.about.features[0].title}</h3>
-
+              <h3 className="text-lg font-semibold sm:text-xl">
+                {homeData.about.features[0].title}
+              </h3>
               <p className="mt-2 text-sm leading-6 text-blue-100">
                 {homeData.about.features[0].description}
               </p>
             </div>
 
-            <div className="rounded-[1.2rem] bg-slate-200 p-4">
+            <div className="rounded-[1.2rem] bg-slate-200 p-4 transition hover:-translate-y-1">
               <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-300 text-slate-600">
                 <Zap size={20} />
               </div>
-
-              <h3 className="text-xl font-semibold text-slate-900">
+              <h3 className="text-lg font-semibold text-slate-900 sm:text-xl">
                 {homeData.about.features[1].title}
               </h3>
-
               <p className="mt-2 text-sm leading-6 text-slate-700">
                 {homeData.about.features[1].description}
               </p>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       <section
         id="faq"
-        className="scroll-mt-20 mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14"
+        className="scroll-mt-20 mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
       >
-        <div className="text-center">
+        <Reveal className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
             Frequently Asked Questions
           </p>
-
-          <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-4xl">
+          <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
             Everything You Need to Know
           </h2>
-
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600">
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
             Find answers to common questions about SAAT Wash services, machines, installation, and
             support.
           </p>
-        </div>
+        </Reveal>
 
         <div className="mt-8 space-y-3">
           {faqItems.map((item) => {
@@ -375,7 +998,7 @@ export default function Home() {
             return (
               <div
                 key={item.question}
-                className="overflow-hidden rounded-[1.1rem] border border-slate-200 bg-white shadow-sm"
+                className="overflow-hidden rounded-[1.1rem] border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
               >
                 <button
                   id={buttonId}
@@ -383,44 +1006,57 @@ export default function Home() {
                   aria-expanded={open}
                   aria-controls={answerId}
                   onClick={() => setActiveFaq(open ? -1 : item.id)}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+                  className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left text-sm font-semibold text-slate-800 transition hover:bg-slate-50 sm:px-5 sm:py-4"
                 >
                   <span>{item.question}</span>
-
                   <ChevronDown
                     size={16}
-                    className={`shrink-0 text-slate-400 transition ${open ? 'rotate-180' : ''}`}
+                    className={`shrink-0 text-slate-400 transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
                   />
                 </button>
 
-                {open ? (
-                  <div
-                    id={answerId}
-                    role="region"
-                    aria-labelledby={buttonId}
-                    className="px-5 pb-5 text-sm leading-7 text-slate-600"
-                  >
-                    {item.answer}
+                <div
+                  id={answerId}
+                  role="region"
+                  aria-labelledby={buttonId}
+                  aria-hidden={!open}
+                  {...(!open ? ({ inert: '' } as unknown as Record<string, string>) : {})}
+                  className={`grid transition-all duration-300 ease-out ${
+                    open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div className="px-4 pb-4 text-sm leading-7 text-slate-600 sm:px-5 sm:pb-5">
+                      {item.answer}
+                    </div>
                   </div>
-                ) : null}
+                </div>
               </div>
             );
           })}
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6 lg:px-8">
-        <div className="rounded-[1.7rem] bg-[#0f3f9f] px-5 py-12 text-center text-white shadow-[0_24px_60px_rgba(15,63,159,0.22)] sm:px-8">
-          <div className="mx-auto max-w-3xl">
+      <section className="mx-auto max-w-6xl px-4 pb-10 sm:pb-14 sm:px-6 lg:px-8">
+        <Reveal className="relative overflow-hidden rounded-[1.7rem] bg-[#0f3f9f] px-5 py-10 text-center text-white shadow-[0_24px_60px_rgba(15,63,159,0.22)] sm:px-8 sm:py-12">
+          <div
+            className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-sky-400/20 blur-3xl"
+            style={{ animation: 'spin-slow 25s linear infinite' }}
+            aria-hidden="true"
+          />
+          <div
+            className="absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-[#ff7a59]/20 blur-3xl"
+            aria-hidden="true"
+          />
+
+          <div className="relative mx-auto max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-200">
               Ready to get started?
             </p>
-
-            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">
+            <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl lg:text-4xl">
               {homeData.cta.title}
             </h2>
-
-            <p className="mt-4 text-sm leading-7 text-white/75 sm:text-base">
+            <p className="mt-4 text-sm leading-6 text-white/75 sm:text-base sm:leading-7">
               {homeData.cta.description}
             </p>
 
@@ -432,7 +1068,6 @@ export default function Home() {
                 {homeData.cta.button1}
                 <ArrowRight size={15} />
               </Link>
-
               <Link
                 to="/contact"
                 className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15"
@@ -441,7 +1076,7 @@ export default function Home() {
               </Link>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
     </div>
   );

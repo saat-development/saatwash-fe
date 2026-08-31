@@ -5,7 +5,11 @@ export const homeData = {
       'Empowering property owners with smart washing solutions and professional hygiene management.',
     primaryButton: 'Browse Machine Solutions',
     secondaryButton: 'More About SAAT Wash',
-    image: '/images/hero-machine.png',
+    images: [
+      '/images/hero-machine.png',
+      '/images/hero-machine-2.png',
+      '/images/hero-machine-3.png',
+    ],
   },
 
   benefits: [
@@ -41,6 +45,32 @@ export const homeData = {
       title: 'Intelligent Care For Home',
       description: 'Modern washing solutions designed for convenience and better hygiene.',
       icon: '🏠',
+    },
+  ],
+  popularProducts: [
+    {
+      name: 'SAAT One Ultra',
+      badge: 'Best Seller',
+      tagline: 'Whisper-quiet washing for modern homes',
+      price: 'From $1,290',
+      image: '/images/product-one-ultra.png',
+      specs: ['12kg capacity', 'App-controlled cycles', 'Thermal sanitize'],
+    },
+    {
+      name: 'SAAT Pro Series',
+      badge: 'Top Rated',
+      tagline: 'Built for hotels and high-traffic laundry rooms',
+      price: 'From $2,450',
+      image: '/images/product-pro-series.png',
+      specs: ['24kg capacity', 'Remote monitoring', 'Coin & app payment'],
+    },
+    {
+      name: 'SAAT Compact',
+      badge: 'New',
+      tagline: 'Space-saving power for apartments',
+      price: 'From $890',
+      image: '/images/product-compact.png',
+      specs: ['8kg capacity', 'Energy-saving mode', 'Quiet spin cycle'],
     },
   ],
 
