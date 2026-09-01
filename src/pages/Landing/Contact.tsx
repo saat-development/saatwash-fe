@@ -1,44 +1,66 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Phone, Mail, MapPin, Clock, Share2, Globe2, Settings } from 'lucide-react';
 
-const contactInfo = [
-  {
-    icon: Phone,
-    title: 'Phone Number',
-    value: '+855 962 343 888',
-    description: 'Monday - Saturday\n8:00 AM - 5:00 PM',
-  },
-  {
-    icon: Mail,
-    title: 'Email Address',
-    value: 'support@saatwash.com',
-    description: 'We usually reply within one business day.',
-  },
-  {
-    icon: MapPin,
-    title: 'Company Location',
-    value: 'Phnom Penh, Cambodia',
-    description: 'SAAT Wash Headquarters',
-  },
-];
+const iconMap = { Phone, Mail, MapPin, Clock } as const;
+type IconName = keyof typeof iconMap;
 
-const officeDetails = [
-  {
-    icon: MapPin,
-    title: 'Office Address',
-    lines: ['Kork Klang, Sen Sok', 'Phnom Penh'],
-  },
-  {
-    icon: Clock,
-    title: 'Business Hours',
-    lines: ['Monday - Friday: 8:00 AM - 5:00 PM', 'Saturday: 8:00 AM - 5:00 PM'],
-  },
-];
+interface ContactInfoItem {
+  icon: IconName;
+  title: string;
+  value: string;
+  description: string;
+}
+interface OfficeDetailItem {
+  icon: IconName;
+  title: string;
+  lines: string[];
+}
+interface ContactPageData {
+  contactInfo: ContactInfoItem[];
+  officeDetails: OfficeDetailItem[];
+  mapQuery: string;
+}
 
-const MAP_QUERY = 'Kork Klang, Sen Sok, Phnom Penh, Cambodia';
-const MAP_EMBED_SRC = `https://www.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&output=embed`;
+const MOCK_DATA: ContactPageData = {
+  contactInfo: [
+    {
+      icon: 'Phone',
+      title: 'Phone Number',
+      value: '+855 962 343 888',
+      description: 'Monday - Saturday\n8:00 AM - 5:00 PM',
+    },
+    {
+      icon: 'Mail',
+      title: 'Email Address',
+      value: 'support@saatwash.com',
+      description: 'We usually reply within one business day.',
+    },
+    {
+      icon: 'MapPin',
+      title: 'Company Location',
+      value: 'Saat R&D Center, Phnom Penh',
+      description: 'SAAT Wash Headquarters',
+    },
+  ],
+  officeDetails: [
+    {
+      icon: 'MapPin',
+      title: 'Office Address',
+      lines: ['Saat R&D Center', 'Phnom Penh, Cambodia'],
+    },
+    {
+      icon: 'Clock',
+      title: 'Business Hours',
+      lines: ['Monday - Friday: 8:00 AM - 5:00 PM', 'Saturday: 8:00 AM - 5:00 PM'],
+    },
+  ],
+  mapQuery: 'Saat R&D Center, Phnom Penh, Cambodia',
+};
+
+async function getContactPageData(): Promise<ContactPageData> {
+  return MOCK_DATA;
+}
 
 export default function Contact() {
   const [searchParams] = useSearchParams();
@@ -46,6 +68,25 @@ export default function Contact() {
   const [subject, setSubject] = useState(() => searchParams.get('subject') ?? '');
   const [message, setMessage] = useState(() => searchParams.get('message') ?? '');
 
+  const [data, setData] = useState<ContactPageData | null>(null);
+  const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getContactPageData()
+      .then((result) => {
+        if (!cancelled) setData(result);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setData(MOCK_DATA);
+          setLoadError(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const handleCopyLink = async () => {
     try {
       if (!navigator.clipboard) {
@@ -67,12 +108,26 @@ export default function Contact() {
   };
   const handleInquirySubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const mailto = new URLSearchParams({ subject, body: message });
+    const mailto = new URLSearchParams({ subject: subject, body: message });
     window.location.href = `mailto:support@saatwash.com?${mailto.toString()}`;
   };
+  if (!data) {
+    return (
+      <div className="bg-slate-50 min-h-[50vh] flex items-center justify-center text-slate-500">
+        Loading contact information...
+      </div>
+    );
+  }
+  const { contactInfo, officeDetails, mapQuery } = data;
+  const mapEmbedSrc = `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`;
 
   return (
     <div className="bg-slate-50 text-slate-900">
+      {loadError && (
+        <div className="bg-amber-50 text-amber-800 text-xs text-center py-2">
+          Showing default contact info - live data unavailable.
+        </div>
+      )}
       <section className="bg-gradient-to-b from-blue-50 to-slate-50 py-20">
         <div className="max-w-5xl mx-auto px-6 text-center">
           <p className="text-sm uppercase tracking-[0.35em] text-blue-600 font-semibold">
@@ -90,7 +145,7 @@ export default function Contact() {
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid md:grid-cols-3 gap-5">
             {contactInfo.map((item) => {
-              const Icon = item.icon;
+              const Icon = iconMap[item.icon];
               return (
                 <div key={item.title} className="bg-white rounded-xl border p-6">
                   <div className="h-11 w-11 rounded-lg bg-blue-100 flex items-center justify-center mb-4">
@@ -109,7 +164,6 @@ export default function Contact() {
           </div>
         </div>
       </section>
-
       <section className="py-20">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
@@ -125,7 +179,7 @@ export default function Contact() {
               </p>
               <div className="mt-8 space-y-6">
                 {officeDetails.map((item) => {
-                  const Icon = item.icon;
+                  const Icon = iconMap[item.icon];
                   return (
                     <div key={item.title} className="flex gap-4">
                       <div className="h-9 w-9 shrink-0 rounded-lg bg-blue-100 flex items-center justify-center">
@@ -147,7 +201,7 @@ export default function Contact() {
             <div className="rounded-2xl overflow-hidden border shadow-sm h-[360px] lg:h-[420px]">
               <iframe
                 title="SaatWash Office Location"
-                src={MAP_EMBED_SRC}
+                src={mapEmbedSrc}
                 width="100%"
                 height="100%"
                 style={{ border: 0 }}
@@ -157,7 +211,6 @@ export default function Contact() {
               />
             </div>
           </div>
-
           <form
             onSubmit={handleInquirySubmit}
             className="mx-auto mt-12 max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
@@ -177,7 +230,7 @@ export default function Contact() {
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
               required
-              className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring:blue-100"
             />
             <label
               className="mt-5 block text-sm font-semibold text-slate-700"
