@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { isAxiosError } from 'axios';
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   ChevronRight,
   Minus,
   Plus,
@@ -13,17 +13,50 @@ import {
   Wrench,
 } from 'lucide-react';
 
-import { products } from '../../lib/mock/products';
+import { useProductDetail } from '@/hooks/useProductDetail';
 
 const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const product = products.find((item) => item.id === id);
+  const { data: product, isLoading, isError, error } = useProductDetail(id);
+  const isNotFound = isAxiosError(error) && error.response?.status === 404;
   const [quantity, setQuantity] = useState(1);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const galleryImages = [product?.image, product?.image, product?.image].filter(
-    Boolean,
-  ) as string[];
+  const galleryImages =
+    product && product.images.length > 0
+      ? product.images
+      : ([product?.image].filter(Boolean) as string[]);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center px-4">
+        <p className="text-sm text-slate-500">Loading product…</p>
+      </div>
+    );
+  }
+
+  if (isError && !isNotFound) {
+    return (
+      <div className="min-h-screen bg-white">
+        <main className="flex min-h-[60vh] items-center justify-center px-4">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-slate-900">Something Went Wrong</h1>
+            <p className="mt-2 text-sm text-slate-500">
+              We couldn't load this product. Please try again later.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/marketplace')}
+              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#0f3f9f] px-5 py-3 text-white"
+            >
+              <ArrowLeft size={16} />
+              Back to Marketplace
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -48,28 +81,17 @@ const ProductDetail = () => {
     );
   }
 
-  const formattedPrice = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: product.currency,
-  }).format(product.price);
+  const formattedPrice = product.price
+    ? new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: product.currency,
+      }).format(product.price)
+    : 'Ask for price';
 
-  const categoryLabel =
-    product.category === 'home'
-      ? 'Home Machines'
-      : product.category === 'business'
-        ? 'Business Machines'
-        : 'Replacement Parts';
-
-  const isInStock = product.stock === undefined || product.stock > 0;
+  const categoryLabel = product.categoryName;
 
   const handleIncrease = () => {
-    const stock = product.stock;
-    if (stock === undefined) {
-      setQuantity((current) => current + 1);
-      return;
-    }
-
-    setQuantity((current) => Math.min(current + 1, stock));
+    setQuantity((current) => current + 1);
   };
 
   const handleDecrease = () => {
@@ -92,8 +114,6 @@ const ProductDetail = () => {
   const handleNextImage = () => {
     setSelectedImageIndex((current) => (current === galleryImages.length - 1 ? 0 : current + 1));
   };
-
-  const ratingPercentage = (Math.min(Math.max(product.rating ?? 0, 0), 5) / 5) * 100;
 
   return (
     <div className="min-h-screen bg-white">
@@ -210,33 +230,6 @@ const ProductDetail = () => {
                   {product.name}
                 </h1>
 
-                {product.rating !== undefined && (
-                  <div className="mt-4 flex items-center gap-2">
-                    <div className="relative inline-flex items-center text-lg leading-none">
-                      <div className="flex gap-0.5 text-slate-300">
-                        {Array.from({ length: 5 }).map((_, index) => (
-                          <span key={index}>★</span>
-                        ))}
-                      </div>
-                      <div
-                        className="absolute inset-0 flex gap-0.5 overflow-hidden text-[#f7b500]"
-                        style={{ width: `${ratingPercentage}%` }}
-                      >
-                        {Array.from({ length: 5 }).map((_, index) => (
-                          <span key={index}>★</span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <span className="text-[1.05rem] font-semibold text-slate-800">
-                      {product.rating}
-                    </span>
-                    {product.reviews !== undefined && (
-                      <span className="text-sm text-slate-500">({product.reviews} reviews)</span>
-                    )}
-                  </div>
-                )}
-
                 <div className="mt-5 border-b border-slate-200 pb-5">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-[2.1rem] font-bold tracking-[-0.04em] text-[#0f3f9f]">
@@ -245,11 +238,6 @@ const ProductDetail = () => {
                     <span className="text-[13px] uppercase tracking-[0.14em] text-slate-500">
                       SKU: {product.id.toUpperCase()}
                     </span>
-                  </div>
-
-                  <div className="mt-3 flex items-center gap-2 text-sm font-medium text-green-600">
-                    <Check size={16} className="stroke-[2.5]" />
-                    <span>{isInStock ? 'In Stock' : 'Out of Stock'}</span>
                   </div>
                 </div>
 
@@ -275,7 +263,6 @@ const ProductDetail = () => {
                     <button
                       type="button"
                       onClick={handleIncrease}
-                      disabled={product.stock !== undefined && quantity >= product.stock}
                       className="flex h-12 w-12 items-center justify-center text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                       aria-label="Increase quantity"
                     >
@@ -288,7 +275,6 @@ const ProductDetail = () => {
                   <button
                     type="button"
                     onClick={handleShopNow}
-                    disabled={!isInStock}
                     className="flex h-[52px] w-full items-center justify-center gap-3 rounded-xl bg-[#0f3f9f] px-5 text-base font-semibold text-white shadow-[0_10px_20px_rgba(15,63,159,0.18)] transition hover:bg-[#0c3382] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Shop Now
@@ -355,19 +341,6 @@ const ProductDetail = () => {
                       environments.
                     </p>
                   </div>
-
-                  {product.specs && product.specs.length > 0 && (
-                    <div className="mt-7 flex flex-wrap gap-3">
-                      {product.specs.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-full border border-[#dfe8ff] bg-[#f4f8ff] px-3 py-1.5 text-xs font-medium text-[#123e9d]"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
                 <div className="overflow-hidden rounded-[22px] border border-slate-200 bg-[#f4f7ff] p-4 shadow-inner">

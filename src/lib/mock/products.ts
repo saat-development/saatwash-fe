@@ -1,6 +1,22 @@
-import type { Product } from '@/types/product';
+// Legacy fixture kept only for lib/mock/products.test.ts. The app itself now
+// fetches real products from the SaatMenu API — see src/services/product.service.ts.
+interface MockProduct {
+  id: string;
+  name: string;
+  description: string;
+  type: 'washing-machine' | 'machine-board';
+  category: 'home' | 'business' | 'replacement';
+  brand?: string;
+  price: number;
+  currency: string;
+  image: string;
+  rating?: number;
+  reviews?: number;
+  stock?: number;
+  specs?: string[];
+}
 
-export const products: Product[] = [
+export const products: MockProduct[] = [
   {
     id: 'wm-home-001',
     name: 'Smart Washing Machine 10kg',

@@ -18,7 +18,8 @@ import {
 import { Link, useLocation } from 'react-router-dom';
 
 import { homeData } from '../../lib/mock/home';
-import { products } from '../../lib/mock/products';
+import { useCatalog } from '@/hooks/useCatalog';
+import type { Product } from '@/types/product';
 
 const trustItems = [
   'Industrial-grade machines',
@@ -31,20 +32,16 @@ const faqItems = homeData.faq.map((item, index) => ({
   id: index,
 }));
 
-const popularProducts = [...products]
-  .filter((p) => p.type === 'washing-machine')
-  .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviews ?? 0) - (a.reviews ?? 0));
-
-const heroImages = homeData.hero.images.length
-  ? homeData.hero.images
-  : popularProducts.slice(0, 3).map((p) => p.image);
+const heroImages = homeData.hero.images;
 
 const formatPrice = (price: number, currency: string) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(price);
+  price
+    ? new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency,
+        maximumFractionDigits: 0,
+      }).format(price)
+    : 'Ask for price';
 
 function Reveal({
   children,
@@ -299,7 +296,7 @@ function HeroVisual() {
   );
 }
 
-function PopularCarousel() {
+function PopularCarousel({ popularProducts }: { popularProducts: Product[] }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const isResettingRef = useRef(false);
   const isInteractingRef = useRef(false);
@@ -524,13 +521,9 @@ function PopularCarousel() {
 
                   {/* Content */}
                   <div className="flex flex-1 flex-col p-4 sm:p-5">
-                    <h3 className="text-base font-semibold text-slate-950 sm:text-lg">
+                    <h3 className="flex-1 text-base font-semibold text-slate-950 sm:text-lg">
                       {product.name}
                     </h3>
-
-                    <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">
-                      {product.description}
-                    </p>
 
                     {/* Price */}
                     <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
@@ -582,6 +575,8 @@ function PopularCarousel() {
 export default function Home() {
   const [activeFaq, setActiveFaq] = useState(0);
   const location = useLocation();
+  const { data, isLoading, isError } = useCatalog();
+  const popularProducts = (data?.products ?? []).slice(0, 9);
 
   useEffect(() => {
     if (location.pathname !== '/' || !location.hash) {
@@ -775,17 +770,17 @@ export default function Home() {
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-700 shadow-sm sm:px-4 sm:py-2 sm:text-xs">
               <span className="h-2 w-2 rounded-full bg-blue-600" />
-              Fan Favorites
+              From Our Catalog
             </div>
 
             <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-slate-950 sm:text-3xl lg:text-4xl xl:text-5xl">
-              Our Best-Selling
-              <span className="block text-blue-600">Machines</span>
+              Explore Our
+              <span className="block text-blue-600">Products</span>
             </h2>
 
             <p className="mx-auto mt-5 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7 lg:text-lg">
-              Discover the machines trusted by households and property owners. Designed for reliable
-              performance, smarter operation, and everyday convenience.
+              A look at what's available in our catalog. Designed for reliable performance, smarter
+              operation, and everyday convenience.
             </p>
           </div>
 
@@ -795,15 +790,25 @@ export default function Home() {
             <div className="h-px w-12 bg-slate-200" />
           </div>
 
-          <div className="relative mt-10 sm:mt-12">
-            <PopularCarousel />
-          </div>
+          {isError ? (
+            <div className="mx-auto mt-10 max-w-md rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-center text-sm font-medium text-red-700">
+              Couldn't load our best-selling machines right now. Please try again later.
+            </div>
+          ) : isLoading ? (
+            <div className="mt-10 text-center text-sm text-slate-500">Loading machines…</div>
+          ) : popularProducts.length === 0 ? null : (
+            <>
+              <div className="relative mt-10 sm:mt-12">
+                <PopularCarousel key="loaded" popularProducts={popularProducts} />
+              </div>
 
-          <div className="mt-7 text-center">
-            <p className="text-xs font-medium text-slate-400">
-              ← Swipe or scroll to explore more machines →
-            </p>
-          </div>
+              <div className="mt-7 text-center">
+                <p className="text-xs font-medium text-slate-400">
+                  ← Swipe or scroll to explore more machines →
+                </p>
+              </div>
+            </>
+          )}
         </Reveal>
       </section>
 

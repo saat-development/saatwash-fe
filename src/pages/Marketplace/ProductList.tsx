@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { ProductType } from '@/types/product';
-import { products } from '@/lib/mock/products';
+import { useCatalog } from '@/hooks/useCatalog';
 
 import CategorySidebar from '@/components/marketplace/CategorySidebar';
 import MarketplaceHeader from '@/components/marketplace/MarketplaceHeader';
@@ -17,17 +16,15 @@ const sortOptions: { value: SortOption; label: string }[] = [
   { value: 'price-high', label: 'Price: High to Low' },
 ];
 
-const QUICK_FILTERS: { label: string; value: ProductType | 'all' }[] = [
-  { label: 'All', value: 'all' },
-  { label: 'Washing Machines', value: 'washing-machine' },
-  { label: 'Machine Boards', value: 'machine-board' },
-];
-
 export default function ProductList() {
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
-  const [selectedCategory, setSelectedCategory] = useState<ProductType | 'all'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string | 'all'>('all');
   const [sort, setSort] = useState<SortOption>('default');
+
+  const { data, isLoading, isError } = useCatalog();
+  const products = data?.products ?? [];
+  const categories = data?.categories ?? [];
 
   useEffect(() => {
     const query = searchParams.get('search') ?? '';
@@ -37,12 +34,9 @@ export default function ProductList() {
 
   const filteredProducts = useMemo(() => {
     let result = products.filter((product) => {
-      const matchesCategory = selectedCategory === 'all' || product.type === selectedCategory;
+      const matchesCategory = selectedCategory === 'all' || product.categoryId === selectedCategory;
       const searchText = search.toLowerCase().trim();
-      const matchesSearch =
-        product.name.toLowerCase().includes(searchText) ||
-        product.description.toLowerCase().includes(searchText) ||
-        product.brand?.toLowerCase().includes(searchText);
+      const matchesSearch = product.name.toLowerCase().includes(searchText);
 
       return matchesCategory && matchesSearch;
     });
@@ -54,7 +48,7 @@ export default function ProductList() {
       result = [...result].sort((a, b) => b.price - a.price);
     }
     return result;
-  }, [search, selectedCategory, sort]);
+  }, [products, search, selectedCategory, sort]);
 
   const count = filteredProducts.length;
 
@@ -66,19 +60,42 @@ export default function ProductList() {
           <div className="rounded-[1.6rem] border border-slate-200/70 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] p-4 sm:p-6 lg:p-7">
             <MarketplaceHeader />
 
+            {isError && (
+              <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">
+                Couldn't load products from the server. Please try again later.
+              </div>
+            )}
+
             <div className="mt-8 flex flex-col gap-8 lg:flex-row">
-              <CategorySidebar selected={selectedCategory} onChange={setSelectedCategory} />
+              <CategorySidebar
+                categories={categories}
+                products={products}
+                selected={selectedCategory}
+                onChange={setSelectedCategory}
+              />
 
               <div className="flex-1">
                 {/* Quick filter chips */}
                 <div className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 p-3 shadow-sm">
-                  {QUICK_FILTERS.map((filter) => {
-                    const isActive = selectedCategory === filter.value;
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory('all')}
+                    aria-pressed={selectedCategory === 'all'}
+                    className={`rounded-full px-4 py-2 text-sm font-semibold transition-all ${
+                      selectedCategory === 'all'
+                        ? 'bg-[linear-gradient(135deg,#0f2f6d_0%,#2563eb_100%)] text-white shadow-md shadow-blue-200'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'
+                    }`}
+                  >
+                    All
+                  </button>
+                  {categories.map((category) => {
+                    const isActive = selectedCategory === category.id;
                     return (
                       <button
-                        key={filter.value}
+                        key={category.id}
                         type="button"
-                        onClick={() => setSelectedCategory(filter.value)}
+                        onClick={() => setSelectedCategory(category.id)}
                         aria-pressed={isActive}
                         className={`rounded-full px-4 py-2 text-sm font-semibold transition-all ${
                           isActive
@@ -86,7 +103,7 @@ export default function ProductList() {
                             : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'
                         }`}
                       >
-                        {filter.label}
+                        {category.name}
                       </button>
                     );
                   })}
@@ -100,7 +117,11 @@ export default function ProductList() {
                     </span>
                     <div>
                       <p className="text-sm font-semibold text-slate-900">
-                        {count === 1 ? '1 product available' : `${count} products available`}
+                        {isLoading
+                          ? 'Loading products…'
+                          : count === 1
+                            ? '1 product available'
+                            : `${count} products available`}
                       </p>
                       <p className="text-xs text-slate-500">Curated for your laundry setup</p>
                     </div>
@@ -124,7 +145,19 @@ export default function ProductList() {
                   </div>
                 </div>
 
-                <ProductGrid products={filteredProducts} />
+                {isLoading ? (
+                  <div className="flex flex-col items-center justify-center rounded-[1.75rem] border border-dashed border-slate-200 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] px-6 py-20 text-center shadow-sm">
+                    <p className="text-sm text-slate-500">Loading products…</p>
+                  </div>
+                ) : isError ? (
+                  <div className="flex flex-col items-center justify-center rounded-[1.75rem] border border-dashed border-red-200 bg-red-50/60 px-6 py-20 text-center shadow-sm">
+                    <p className="text-sm font-medium text-red-700">
+                      Couldn't load products. Please try again later.
+                    </p>
+                  </div>
+                ) : (
+                  <ProductGrid products={filteredProducts} />
+                )}
               </div>
             </div>
           </div>
