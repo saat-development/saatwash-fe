@@ -1,6 +1,7 @@
 import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/types/product';
+import OrderModal from './OrderModal';
 
 interface Props {
   product: Product;
@@ -19,11 +20,7 @@ function formatPrice(price: number, currency: string): string {
 
 function ProductCard({ product }: Props) {
   const [imgError, setImgError] = useState(false);
-
-  const inquiryMessage = encodeURIComponent(
-    `I am interested in the following product:\n\nProduct: ${product.name}\nSKU: ${product.id.toUpperCase()}\nPrice: ${formatPrice(product.price, product.currency)}`,
-  );
-  const inquiryHref = `/contact?subject=Product%20Inquiry&message=${inquiryMessage}`;
+  const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
 
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_20px_45px_rgba(15,47,109,0.12)]">
@@ -59,15 +56,30 @@ function ProductCard({ product }: Props) {
               {formatPrice(product.price, product.currency)}
             </span>
           </div>
-          <Link
-            to={inquiryHref}
+          <button
+            type="button"
+            onClick={() => setIsOrderModalOpen(true)}
             className="inline-flex h-7 items-center justify-center rounded-lg bg-blue-700 px-2.5 text-sm font-medium whitespace-nowrap text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200"
-            aria-label={`Inquire about ${product.name}`}
+            aria-label={`Buy ${product.name} now`}
           >
             Buy Now
-          </Link>
+          </button>
         </div>
       </div>
+
+      {isOrderModalOpen && (
+        <OrderModal
+          productId={product.id}
+          productName={product.name}
+          productCategory={product.categoryName}
+          productImage={product.image}
+          quantity={1}
+          unitPrice={product.price}
+          currency={product.currency}
+          formattedUnitPrice={formatPrice(product.price, product.currency)}
+          onClose={() => setIsOrderModalOpen(false)}
+        />
+      )}
     </article>
   );
 }

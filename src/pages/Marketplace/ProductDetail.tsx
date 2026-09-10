@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 
 import { useProductDetail } from '@/hooks/useProductDetail';
+import OrderModal from '@/components/marketplace/OrderModal';
 
 const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -22,6 +23,7 @@ const ProductDetail = () => {
   const isNotFound = isAxiosError(error) && error.response?.status === 404;
   const [quantity, setQuantity] = useState(1);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const galleryImages =
     product && product.images.length > 0
       ? product.images
@@ -99,12 +101,7 @@ const ProductDetail = () => {
   };
 
   const handleShopNow = () => {
-    const subject = encodeURIComponent('Order Inquiry');
-    const message = encodeURIComponent(
-      `I would like to order the following product:\n\nProduct: ${product.name}\nSKU: ${product.id.toUpperCase()}\nQuantity: ${quantity}\nPrice: ${formattedPrice}`,
-    );
-
-    navigate(`/contact?subject=${subject}&message=${message}`);
+    setIsOrderModalOpen(true);
   };
 
   const handlePreviousImage = () => {
@@ -370,6 +367,20 @@ const ProductDetail = () => {
           </div>
         </section>
       </main>
+
+      {isOrderModalOpen && (
+        <OrderModal
+          productId={product.id}
+          productName={product.name}
+          productCategory={product.categoryName}
+          productImage={product.image}
+          quantity={quantity}
+          unitPrice={product.price}
+          currency={product.currency}
+          formattedUnitPrice={formattedPrice}
+          onClose={() => setIsOrderModalOpen(false)}
+        />
+      )}
     </div>
   );
 };
