@@ -19,20 +19,30 @@ import { Link, useLocation } from 'react-router-dom';
 
 import { homeData } from '../../lib/mock/home';
 import { useCatalog } from '@/hooks/useCatalog';
+import { usePublicContent } from '@/hooks/usePublicContent';
+import { useMediaUrl } from '@/hooks/useMediaUrl';
+import {
+  pickTranslation,
+  indexHomeSections,
+  pickCardItems,
+  pickFaqItems,
+  pickStringArray,
+} from '@/lib/content';
+import { useLanguage } from '@/context/LanguageContext';
 import type { Product } from '@/types/product';
+import type {
+  AboutContentJson,
+  CardsContentJson,
+  CtaContentJson,
+  FaqContentJson,
+  HeroContentJson,
+} from '@/types/content';
 
-const trustItems = [
+const defaultTrustItems = [
   'Industrial-grade machines',
   'Smart monitoring and reporting',
   'End-to-end installation support',
 ];
-
-const faqItems = homeData.faq.map((item, index) => ({
-  ...item,
-  id: index,
-}));
-
-const heroImages = homeData.hero.images;
 
 const formatPrice = (price: number, currency: string) =>
   price
@@ -151,12 +161,16 @@ function useReducedMotion() {
   return { reducedMotion, reducedMotionRef };
 }
 
-function HeroVisual() {
+function HeroVisual({ images: heroImages }: { images: string[] }) {
   const [index, setIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const pausedRef = useRef(false);
   const { reducedMotion, reducedMotionRef } = useReducedMotion();
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    setIndex(0);
+  }, [heroImages]);
 
   useEffect(() => {
     if (heroImages.length <= 1 || reducedMotionRef.current || pausedRef.current) return;
@@ -166,7 +180,7 @@ function HeroVisual() {
     }, 2500);
 
     return () => clearInterval(timer);
-  }, [isPaused, reducedMotion]);
+  }, [isPaused, reducedMotion, heroImages]);
 
   const togglePaused = () => {
     setIsPaused((prev) => {
@@ -578,6 +592,91 @@ export default function Home() {
   const { data, isLoading, isError } = useCatalog();
   const popularProducts = (data?.products ?? []).slice(0, 9);
 
+  const { language } = useLanguage();
+  const { data: contentSections } = usePublicContent();
+  const sectionsByKey = indexHomeSections(contentSections);
+
+  // Hero
+  const heroSection = sectionsByKey.get('home-hero');
+  const heroTranslation = pickTranslation(heroSection, language);
+  const heroContentJson = (heroTranslation?.contentJson ?? {}) as HeroContentJson;
+  const heroMediaUrl = useMediaUrl(heroSection?.primaryMediaId);
+  const heroTitle = heroTranslation?.title ?? homeData.hero.title;
+  const heroDescription = heroTranslation?.description ?? homeData.hero.description;
+  const heroPrimaryButton = heroTranslation?.buttonText ?? homeData.hero.primaryButton;
+  const heroPrimaryButtonUrl = heroTranslation?.buttonUrl ?? '/marketplace';
+  const heroSecondaryButton = heroContentJson.secondaryButtonText ?? homeData.hero.secondaryButton;
+  const heroSecondaryButtonUrl = heroContentJson.secondaryButtonUrl ?? '/about';
+  const heroImages = pickStringArray(
+    heroContentJson.images,
+    heroMediaUrl ? [heroMediaUrl] : homeData.hero.images,
+  );
+  const trustItems = pickStringArray(heroContentJson.trustItems, defaultTrustItems);
+
+  // Benefits / Services / How it works — all render as card grids
+  const benefitsTranslation = pickTranslation(sectionsByKey.get('home-benefits'), language);
+  const benefitsItems = pickCardItems(
+    (benefitsTranslation?.contentJson as CardsContentJson | undefined)?.items,
+    homeData.benefits,
+  );
+  const benefitsEyebrow = benefitsTranslation?.subtitle ?? 'Benefits of SAAT Wash';
+  const benefitsHeading = benefitsTranslation?.title ?? 'Designed to Make Laundry Smarter';
+  const benefitsDescription =
+    benefitsTranslation?.description ??
+    'Our solutions help businesses and property owners improve efficiency, reliability, and the overall laundry experience.';
+
+  const servicesTranslation = pickTranslation(sectionsByKey.get('home-services'), language);
+  const servicesItems = pickCardItems(
+    (servicesTranslation?.contentJson as CardsContentJson | undefined)?.items,
+    homeData.services,
+  );
+
+  const howItWorksTranslation = pickTranslation(sectionsByKey.get('home-how-it-works'), language);
+  const howItWorksItems = pickCardItems(
+    (howItWorksTranslation?.contentJson as CardsContentJson | undefined)?.items,
+    homeData.howItWorks,
+  );
+  const howItWorksEyebrow = howItWorksTranslation?.subtitle ?? 'How It Works';
+  const howItWorksHeading = howItWorksTranslation?.title ?? 'A Simple Path to Smarter Laundry';
+  const howItWorksDescription =
+    howItWorksTranslation?.description ??
+    'From understanding your needs to getting your equipment ready, SAAT Wash helps make the process simple.';
+
+  // About
+  const aboutSection = sectionsByKey.get('home-about');
+  const aboutTranslation = pickTranslation(aboutSection, language);
+  const aboutContentJson = (aboutTranslation?.contentJson ?? {}) as AboutContentJson;
+  const aboutMediaUrl = useMediaUrl(aboutSection?.primaryMediaId);
+  const aboutTitle = aboutTranslation?.title ?? homeData.about.title;
+  const aboutDescription = aboutTranslation?.description ?? homeData.about.description;
+  const aboutImage = aboutMediaUrl ?? homeData.about.image;
+  const validatedAboutFeatures = pickCardItems(aboutContentJson.features, homeData.about.features);
+  const aboutFeatures =
+    validatedAboutFeatures.length >= 2 ? validatedAboutFeatures : homeData.about.features;
+
+  // FAQ
+  const faqTranslation = pickTranslation(sectionsByKey.get('home-faq'), language);
+  const faqRaw = pickFaqItems(
+    (faqTranslation?.contentJson as FaqContentJson | undefined)?.faqs,
+    homeData.faq,
+  );
+  const faqItems = faqRaw.map((item, index) => ({ ...item, id: index }));
+  const faqEyebrow = faqTranslation?.subtitle ?? 'Frequently Asked Questions';
+  const faqHeading = faqTranslation?.title ?? 'Everything You Need to Know';
+  const faqDescription =
+    faqTranslation?.description ??
+    'Find answers to common questions about SAAT Wash services, machines, installation, and support.';
+
+  // CTA
+  const ctaTranslation = pickTranslation(sectionsByKey.get('home-cta'), language);
+  const ctaContentJson = (ctaTranslation?.contentJson ?? {}) as CtaContentJson;
+  const ctaTitle = ctaTranslation?.title ?? homeData.cta.title;
+  const ctaDescription = ctaTranslation?.description ?? homeData.cta.description;
+  const ctaButton1 = ctaTranslation?.buttonText ?? homeData.cta.button1;
+  const ctaButton1Url = ctaTranslation?.buttonUrl ?? '/contact';
+  const ctaButton2 = ctaContentJson.secondaryButtonText ?? homeData.cta.button2;
+  const ctaButton2Url = ctaContentJson.secondaryButtonUrl ?? '/contact';
+
   useEffect(() => {
     if (location.pathname !== '/' || !location.hash) {
       return;
@@ -654,7 +753,7 @@ export default function Home() {
           </div>
 
           <h1 className="font-display max-w-lg whitespace-pre-line text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-slate-950 sm:text-4xl sm:leading-[1.05] md:text-5xl lg:text-6xl">
-            {homeData.hero.title.split('\n').map((line, i) => (
+            {heroTitle.split(/\n|\|/).map((line, i) => (
               <span
                 key={i}
                 className={
@@ -670,16 +769,16 @@ export default function Home() {
           </h1>
 
           <p className="mt-4 max-w-lg text-sm leading-6 text-slate-600 sm:text-base sm:leading-7 lg:text-lg">
-            {homeData.hero.description}
+            {heroDescription}
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
-              to="/marketplace"
+              to={heroPrimaryButtonUrl}
               className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_35px_rgba(15,47,109,0.20)] transition hover:-translate-y-0.5 hover:bg-blue-800"
             >
               <span className="absolute inset-0 -translate-x-full bg-white/20 transition-transform duration-500 group-hover:translate-x-0" />
-              <span className="relative">{homeData.hero.primaryButton}</span>
+              <span className="relative">{heroPrimaryButton}</span>
               <ArrowRight
                 size={16}
                 className="relative transition-transform group-hover:translate-x-1"
@@ -687,10 +786,10 @@ export default function Home() {
             </Link>
 
             <Link
-              to="/about"
+              to={heroSecondaryButtonUrl}
               className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-800"
             >
-              {homeData.hero.secondaryButton}
+              {heroSecondaryButton}
             </Link>
           </div>
 
@@ -709,7 +808,7 @@ export default function Home() {
           </div>
         </div>
 
-        <HeroVisual />
+        <HeroVisual images={heroImages} />
       </section>
 
       <section
@@ -718,19 +817,18 @@ export default function Home() {
       >
         <Reveal className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
-            Benefits of SAAT Wash
+            {benefitsEyebrow}
           </p>
           <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
-            Designed to Make Laundry Smarter
+            {benefitsHeading}
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-            Our solutions help businesses and property owners improve efficiency, reliability, and
-            the overall laundry experience.
+            {benefitsDescription}
           </p>
         </Reveal>
 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {homeData.benefits.map((benefit, index) => {
+          {benefitsItems.map((benefit, index) => {
             const icons = [
               <TrendingDown size={21} />,
               <Users size={21} />,
@@ -817,7 +915,7 @@ export default function Home() {
         className="scroll-mt-20 mx-auto max-w-6xl px-4 pb-8 pt-8 sm:px-6 sm:pt-10 lg:px-8"
       >
         <div className="grid grid-cols-1 gap-4 rounded-[1.6rem] border border-slate-200 bg-white p-3 shadow-[0_16px_45px_rgba(15,23,42,0.05)] sm:p-4 md:grid-cols-2">
-          {homeData.services.map((service, index) => (
+          {servicesItems.map((service, index) => (
             <Reveal key={service.title} delay={index * 100}>
               <article className="h-full rounded-[1.3rem] border border-slate-200 bg-white p-5 transition duration-300 hover:-translate-y-1 hover:shadow-lg">
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
@@ -862,19 +960,18 @@ export default function Home() {
       >
         <Reveal className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
-            How It Works
+            {howItWorksEyebrow}
           </p>
           <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
-            A Simple Path to Smarter Laundry
+            {howItWorksHeading}
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-            From understanding your needs to getting your equipment ready, SAAT Wash helps make the
-            process simple.
+            {howItWorksDescription}
           </p>
         </Reveal>
 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {homeData.howItWorks.map((step, index) => (
+          {howItWorksItems.map((step, index) => (
             <Reveal key={step.title} delay={index * 90}>
               <article className="relative h-full rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
                 <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-700 text-sm font-bold text-white">
@@ -883,7 +980,7 @@ export default function Home() {
                 <h3 className="mt-4 text-lg font-semibold text-slate-950">{step.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{step.description}</p>
 
-                {index < homeData.howItWorks.length - 1 && (
+                {index < howItWorksItems.length - 1 && (
                   <div className="absolute right-[-17px] top-11 z-10 hidden h-8 w-8 items-center justify-center rounded-full border border-blue-100 bg-white text-blue-700 shadow-sm lg:flex">
                     <ArrowRight size={13} />
                   </div>
@@ -901,7 +998,7 @@ export default function Home() {
           <div className="group relative mx-auto w-fit">
             <div className="relative aspect-[3/4] w-52 overflow-hidden rounded-[1.4rem] shadow-[0_24px_50px_rgba(15,23,42,0.2)] transition-transform duration-500 group-hover:scale-[1.02] sm:w-64 md:w-72">
               <img
-                src={homeData.about.image}
+                src={aboutImage}
                 alt="About SAAT Wash"
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
@@ -943,10 +1040,10 @@ export default function Home() {
           className="space-y-3 rounded-[1.5rem] border border-slate-200 bg-white p-5 text-center shadow-[0_14px_40px_rgba(15,23,42,0.05)] sm:p-6"
         >
           <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl">
-            {homeData.about.title}
+            {aboutTitle}
           </h2>
           <p className="text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-            {homeData.about.description}
+            {aboutDescription}
           </p>
 
           <div className="grid grid-cols-1 gap-3 pt-4 sm:grid-cols-2">
@@ -954,12 +1051,8 @@ export default function Home() {
               <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600">
                 <Heart size={20} />
               </div>
-              <h3 className="text-lg font-semibold sm:text-xl">
-                {homeData.about.features[0].title}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-blue-100">
-                {homeData.about.features[0].description}
-              </p>
+              <h3 className="text-lg font-semibold sm:text-xl">{aboutFeatures[0].title}</h3>
+              <p className="mt-2 text-sm leading-6 text-blue-100">{aboutFeatures[0].description}</p>
             </div>
 
             <div className="rounded-[1.2rem] bg-slate-200 p-4 transition hover:-translate-y-1">
@@ -967,10 +1060,10 @@ export default function Home() {
                 <Zap size={20} />
               </div>
               <h3 className="text-lg font-semibold text-slate-900 sm:text-xl">
-                {homeData.about.features[1].title}
+                {aboutFeatures[1].title}
               </h3>
               <p className="mt-2 text-sm leading-6 text-slate-700">
-                {homeData.about.features[1].description}
+                {aboutFeatures[1].description}
               </p>
             </div>
           </div>
@@ -983,14 +1076,13 @@ export default function Home() {
       >
         <Reveal className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
-            Frequently Asked Questions
+            {faqEyebrow}
           </p>
           <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
-            Everything You Need to Know
+            {faqHeading}
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-            Find answers to common questions about SAAT Wash services, machines, installation, and
-            support.
+            {faqDescription}
           </p>
         </Reveal>
 
@@ -1059,25 +1151,25 @@ export default function Home() {
               Ready to get started?
             </p>
             <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl lg:text-4xl">
-              {homeData.cta.title}
+              {ctaTitle}
             </h2>
             <p className="mt-4 text-sm leading-6 text-white/75 sm:text-base sm:leading-7">
-              {homeData.cta.description}
+              {ctaDescription}
             </p>
 
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link
-                to="/contact"
+                to={ctaButton1Url}
                 className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#0f3f9f] transition hover:-translate-y-0.5 hover:bg-blue-50"
               >
-                {homeData.cta.button1}
+                {ctaButton1}
                 <ArrowRight size={15} />
               </Link>
               <Link
-                to="/contact"
+                to={ctaButton2Url}
                 className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15"
               >
-                {homeData.cta.button2}
+                {ctaButton2}
               </Link>
             </div>
           </div>
