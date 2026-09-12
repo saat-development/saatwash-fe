@@ -69,15 +69,23 @@ export function pickFaqItems<T extends { question: string; answer: string }>(
   return pickValidatedArray(faqs, ['question', 'answer'], fallback);
 }
 
-/** Builds a lookup of published Home-page sections by their sectionKey. */
-export function indexHomeSections(sections: CmsSection[] | undefined): Map<string, CmsSection> {
+/** Builds a lookup of a page's published sections by their sectionKey. */
+export function indexSectionsByPage(
+  sections: CmsSection[] | undefined,
+  pageKey: string,
+): Map<string, CmsSection> {
   const byKey = new Map<string, CmsSection>();
 
   for (const section of sections ?? []) {
-    if (section.pageKey === 'Home') {
+    if (section.pageKey === pageKey) {
       byKey.set(section.sectionKey, section);
     }
   }
 
   return byKey;
+}
+
+/** Builds a lookup of published Home-page sections by their sectionKey. */
+export function indexHomeSections(sections: CmsSection[] | undefined): Map<string, CmsSection> {
+  return indexSectionsByPage(sections, 'Home');
 }

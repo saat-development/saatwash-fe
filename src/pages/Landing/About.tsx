@@ -1,6 +1,12 @@
 import { Sparkles, Zap, Eye, Check, Leaf } from 'lucide-react';
 
-const heroHighlights = [
+import { usePublicContent } from '@/hooks/usePublicContent';
+import { useMediaUrl } from '@/hooks/useMediaUrl';
+import { useLanguage } from '@/context/LanguageContext';
+import { pickTranslation, indexSectionsByPage, pickCardItems } from '@/lib/content';
+import type { CardsContentJson } from '@/types/content';
+
+const defaultHeroHighlights = [
   {
     title: 'What makes us different',
     description:
@@ -13,7 +19,7 @@ const heroHighlights = [
   },
 ];
 
-const whyChooseItems = [
+const defaultWhyChooseItems = [
   {
     title: 'Reliable Performance',
     description: 'Built with durable components to ensure smooth operation every day.',
@@ -40,25 +46,96 @@ const whyChooseItems = [
   },
 ];
 
+const defaultEcoItems = [
+  {
+    title: 'Reliable Quality',
+    description:
+      'Durable materials and dependable components ensure consistent performance every day.',
+  },
+  {
+    title: 'Customer-Focused Service',
+    description:
+      'Responsive support and practical solutions from product selection to after-sales service.',
+  },
+];
+
 export default function About() {
+  const { language } = useLanguage();
+  const { data: contentSections } = usePublicContent();
+  const sectionsByKey = indexSectionsByPage(contentSections, 'About');
+
+  // Hero
+  const heroSection = sectionsByKey.get('about-hero');
+  const heroTranslation = pickTranslation(heroSection, language);
+  const heroMediaUrl = useMediaUrl(heroSection?.primaryMediaId);
+  const heroBadge = heroTranslation?.subtitle ?? 'About SAAT Wash';
+  const heroTitle =
+    heroTranslation?.title ?? 'Built for businesses that need reliability and efficiency';
+  const heroDescription =
+    heroTranslation?.description ??
+    'SAAT Wash brings practical equipment, easy operation, and reliable support to commercial and household laundry operations. Our focus is on real-world performance, not just polished visuals.';
+  const heroImage = heroMediaUrl ?? '/images/about-hero.png';
+  const heroHighlights = pickCardItems(
+    (heroTranslation?.contentJson as CardsContentJson | undefined)?.items,
+    defaultHeroHighlights,
+  );
+
+  // Who We Are
+  const whoWeAreTranslation = pickTranslation(sectionsByKey.get('about-who-we-are'), language);
+  const whoWeAreTitle = whoWeAreTranslation?.title ?? 'Who We Are';
+  const whoWeAreDescription =
+    whoWeAreTranslation?.description ??
+    'SAAT Wash is dedicated to making laundry simpler, cleaner, and more efficient. We provide reliable washing solutions for businesses that handle large volumes every day, while also offering practical options for homes that value quality and convenience.';
+
+  // Mission / Vision
+  const missionTranslation = pickTranslation(sectionsByKey.get('about-mission'), language);
+  const missionTitle = missionTranslation?.title ?? 'Our Mission';
+  const missionDescription =
+    missionTranslation?.description ??
+    'Our mission is to provide dependable laundry solutions that improve everyday life. We focus on delivering products and services that are easy to use, built to last, and designed to meet the needs of both commercial operations and modern households.';
+
+  const visionTranslation = pickTranslation(sectionsByKey.get('about-vision'), language);
+  const visionTitle = visionTranslation?.title ?? 'Our Vision';
+  const visionDescription =
+    visionTranslation?.description ??
+    'We aim to become a trusted provider of smart laundry solutions by continuously improving our products, embracing practical technology, and building long-term relationships with customers who value quality, reliability, and excellent service.';
+
+  // Why Choose
+  const whyChooseTranslation = pickTranslation(sectionsByKey.get('about-why-choose'), language);
+  const whyChooseTitle = whyChooseTranslation?.title ?? 'Why Choose SAAT Wash';
+  const whyChooseDescription =
+    whyChooseTranslation?.description ??
+    'We provide dependable laundry solutions designed to improve efficiency, reduce operating costs, and deliver consistent performance for both businesses and households.';
+  const whyChooseItems = pickCardItems(
+    (whyChooseTranslation?.contentJson as CardsContentJson | undefined)?.items,
+    defaultWhyChooseItems,
+  );
+
+  // Eco-Friendly Commitment
+  const ecoTranslation = pickTranslation(sectionsByKey.get('about-eco'), language);
+  const ecoTitle = ecoTranslation?.title ?? 'Eco-Friendly Commitment';
+  const ecoDescription =
+    ecoTranslation?.description ??
+    'We are committed to delivering reliable laundry solutions that combine quality, efficiency, and sustainability while helping businesses and households achieve dependable everyday laundry performance.';
+  const ecoItems = pickCardItems(
+    (ecoTranslation?.contentJson as CardsContentJson | undefined)?.items,
+    defaultEcoItems,
+  );
+
   return (
     <>
       <section className="bg-slate-50 text-slate-900">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:px-8 lg:py-20">
           <div className="max-w-xl">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.28em] text-emerald-700">
-              <Sparkles size={12} /> About SAAT Wash
+              <Sparkles size={12} /> {heroBadge}
             </div>
 
             <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-slate-950 sm:text-5xl lg:text-5xl">
-              Built for businesses that need reliability and efficiency
+              {heroTitle}
             </h1>
 
-            <p className="mt-5 text-base leading-8 text-slate-600 sm:text-lg">
-              SAAT Wash brings practical equipment, easy operation, and reliable support to
-              commercial and household laundry operations. Our focus is on real-world performance,
-              not just polished visuals.
-            </p>
+            <p className="mt-5 text-base leading-8 text-slate-600 sm:text-lg">{heroDescription}</p>
 
             <div className="mt-8 grid gap-3 sm:max-w-md">
               {heroHighlights.map((item) => (
@@ -81,7 +158,7 @@ export default function About() {
 
             <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white p-4 shadow-[0_28px_60px_rgba(15,23,42,0.16)]">
               <img
-                src="/images/about-hero.png"
+                src={heroImage}
                 alt="SAAT Wash equipment"
                 className="rounded-[1.6rem] w-full max-h-[520px] object-contain bg-slate-100"
               />
@@ -92,12 +169,8 @@ export default function About() {
 
       <section className="py-24 bg-white">
         <div className="max-w-5xl mx-auto px-6 text-center">
-          <h2 className="text-4xl font-bold text-slate-950 mb-8">Who We Are</h2>
-          <p className="text-slate-600 leading-8 text-lg">
-            SAAT Wash is dedicated to making laundry simpler, cleaner, and more efficient. We
-            provide reliable washing solutions for businesses that handle large volumes every day,
-            while also offering practical options for homes that value quality and convenience.
-          </p>
+          <h2 className="text-4xl font-bold text-slate-950 mb-8">{whoWeAreTitle}</h2>
+          <p className="text-slate-600 leading-8 text-lg">{whoWeAreDescription}</p>
         </div>
 
         <div className="max-w-6xl mx-auto mt-16 px-6 grid md:grid-cols-2 gap-8">
@@ -106,12 +179,8 @@ export default function About() {
               <Zap size={24} />
             </div>
 
-            <h3 className="text-2xl font-semibold text-slate-900 mb-4">Our Mission</h3>
-            <p className="text-slate-600 leading-7">
-              Our mission is to provide dependable laundry solutions that improve everyday life. We
-              focus on delivering products and services that are easy to use, built to last, and
-              designed to meet the needs of both commercial operations and modern households.
-            </p>
+            <h3 className="text-2xl font-semibold text-slate-900 mb-4">{missionTitle}</h3>
+            <p className="text-slate-600 leading-7">{missionDescription}</p>
           </div>
 
           <div className="rounded-2xl shadow-md p-8 border border-slate-200 hover:shadow-lg transition-shadow">
@@ -119,12 +188,8 @@ export default function About() {
               <Eye size={24} />
             </div>
 
-            <h3 className="text-2xl font-semibold text-slate-900 mb-4">Our Vision</h3>
-            <p className="text-slate-600 leading-7">
-              We aim to become a trusted provider of smart laundry solutions by continuously
-              improving our products, embracing practical technology, and building long-term
-              relationships with customers who value quality, reliability, and excellent service.
-            </p>
+            <h3 className="text-2xl font-semibold text-slate-900 mb-4">{visionTitle}</h3>
+            <p className="text-slate-600 leading-7">{visionDescription}</p>
           </div>
         </div>
       </section>
@@ -132,12 +197,8 @@ export default function About() {
       <section className="bg-slate-50 py-24">
         <div className="mx-auto max-w-6xl px-6">
           <div className="mx-auto mb-14 max-w-2xl text-center">
-            <h2 className="mb-4 text-4xl font-bold text-slate-900">Why Choose SAAT Wash</h2>
-            <p className="text-lg leading-8 text-slate-600">
-              We provide dependable laundry solutions designed to improve efficiency, reduce
-              operating costs, and deliver consistent performance for both businesses and
-              households.
-            </p>
+            <h2 className="mb-4 text-4xl font-bold text-slate-900">{whyChooseTitle}</h2>
+            <p className="text-lg leading-8 text-slate-600">{whyChooseDescription}</p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -166,37 +227,25 @@ export default function About() {
                 <Leaf size={18} className="text-green-600" />
               </div>
 
-              <h2 className="text-3xl font-semibold text-white sm:text-4xl">
-                Eco-Friendly Commitment
-              </h2>
+              <h2 className="text-3xl font-semibold text-white sm:text-4xl">{ecoTitle}</h2>
             </div>
 
             <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-white/75">
-              We are committed to delivering reliable laundry solutions that combine quality,
-              efficiency, and sustainability while helping businesses and households achieve
-              dependable everyday laundry performance.
+              {ecoDescription}
             </p>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-3xl border border-white/10 bg-white/10 p-5">
-                <h3 className="text-lg font-semibold text-white text-center mb-2">
-                  Reliable Quality
-                </h3>
-                <p className="text-center text-white/80 leading-7 text-sm">
-                  Durable materials and dependable components ensure consistent performance every
-                  day.
-                </p>
-              </div>
-
-              <div className="rounded-3xl border border-white/10 bg-white/10 p-5">
-                <h3 className="text-lg font-semibold text-white text-center mb-2">
-                  Customer-Focused Service
-                </h3>
-                <p className="text-center text-white/80 leading-7 text-sm">
-                  Responsive support and practical solutions from product selection to after-sales
-                  service.
-                </p>
-              </div>
+              {ecoItems.map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-3xl border border-white/10 bg-white/10 p-5"
+                >
+                  <h3 className="text-lg font-semibold text-white text-center mb-2">
+                    {item.title}
+                  </h3>
+                  <p className="text-center text-white/80 leading-7 text-sm">{item.description}</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>

@@ -99,18 +99,18 @@ export default function Footer() {
 
             <div className="space-y-4 text-base text-slate-700">
               <div className="flex items-start gap-3">
-                <MapPin size={18} className="mt-0.5 text-blue-700" />
-                <span>Phnom Penh, Cambodia</span>
+                <MapPin size={18} className="mt-0.5 shrink-0 text-blue-700" />
+                <span className="min-w-0 break-words">Phnom Penh, Cambodia</span>
               </div>
 
               <div className="flex items-start gap-3">
-                <Mail size={18} className="mt-0.5 text-blue-700" />
-                <span>contact@saatwash.com</span>
+                <Mail size={18} className="mt-0.5 shrink-0 text-blue-700" />
+                <span className="min-w-0 break-all">contact@saatwash.com</span>
               </div>
 
               <div className="flex items-start gap-3">
-                <Phone size={18} className="mt-0.5 text-blue-700" />
-                <span>+855 12 345 678</span>
+                <Phone size={18} className="mt-0.5 shrink-0 text-blue-700" />
+                <span className="min-w-0 break-words">+855 12 345 678</span>
               </div>
             </div>
           </div>
