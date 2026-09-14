@@ -61,6 +61,36 @@ export function pickCardItems<T extends { title: string; description: string }>(
   return pickValidatedArray(items, ['title', 'description'], fallback);
 }
 
+/** Validates a Contact section's `contentJson.items: {title, value, description}[]` (icon is optional and unvalidated — resolve it defensively at render time). */
+export function pickContactInfoItems<
+  T extends { title: string; value: string; description: string },
+>(items: unknown, fallback: T[]): T[] {
+  return pickValidatedArray(items, ['title', 'value', 'description'], fallback);
+}
+
+/** Validates a Contact section's `contentJson.details: {title, lines: string[]}[]`. */
+export function pickOfficeDetails<T extends { title: string; lines: string[] }>(
+  details: unknown,
+  fallback: T[],
+): T[] {
+  if (!Array.isArray(details)) return fallback;
+
+  const isValid = details.every((item): item is T => {
+    if (typeof item !== 'object' || item === null) return false;
+
+    const candidate = item as Record<string, unknown>;
+
+    return (
+      isNonEmptyString(candidate.title) &&
+      Array.isArray(candidate.lines) &&
+      candidate.lines.length > 0 &&
+      candidate.lines.every(isNonEmptyString)
+    );
+  });
+
+  return isValid ? details : fallback;
+}
+
 /** Validates a FAQ section's `contentJson.faqs: {question, answer}[]`. */
 export function pickFaqItems<T extends { question: string; answer: string }>(
   faqs: unknown,
