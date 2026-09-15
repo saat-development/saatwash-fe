@@ -25,6 +25,7 @@
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
   --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
+  --khmer: 'Noto Sans Khmer', system-ui, 'Segoe UI', Roboto, sans-serif;
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
@@ -140,6 +141,20 @@ body,
 body {
   margin: 0;
   background: var(--bg);
+}
+
+/* Khmer script isn't covered by the Latin sans/display faces above, so once
+   the page is in Khmer, switch the whole document to Noto Sans Khmer
+   (Google's officially maintained Khmer font, chosen after Battambang's
+   webfont showed broken glyph shaping on some clusters). */
+html[lang='km'] {
+  font-family: var(--khmer);
+}
+
+html[lang='km'] h1,
+html[lang='km'] h2,
+html[lang='km'] .font-display {
+  font-family: var(--khmer);
 }
 
 @layer base {

@@ -18,6 +18,25 @@ export function pickTranslation(
   return section.translations.find((t) => t.language === wanted) ?? section.translations[0];
 }
 
+/**
+ * Like pickTranslation, but never cross-language falls back — returns
+ * undefined (instead of e.g. an EN translation) when the section has no
+ * translation for the requested language. Use this where the caller has its
+ * own fully-localized `?? default[language]` fallback content and needs the
+ * mismatch to be visible instead of pickTranslation's English-safety-net
+ * silently overriding it with content in the wrong language.
+ */
+export function pickTranslationStrict(
+  section: CmsSection | undefined,
+  language: Language,
+): CmsTranslation | undefined {
+  if (!section) return undefined;
+
+  const wanted = LANGUAGE_MAP[language];
+
+  return section.translations.find((t) => t.language === wanted);
+}
+
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }

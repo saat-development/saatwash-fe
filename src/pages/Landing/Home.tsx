@@ -22,27 +22,333 @@ import { useCatalog } from '@/hooks/useCatalog';
 import { usePublicContent } from '@/hooks/usePublicContent';
 import { useMediaUrl } from '@/hooks/useMediaUrl';
 import {
-  pickTranslation,
+  pickTranslationStrict,
   indexHomeSections,
   pickCardItems,
   pickFaqItems,
   pickStringArray,
 } from '@/lib/content';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage, type Language } from '@/context/LanguageContext';
 import type { Product } from '@/types/product';
 import type {
   AboutContentJson,
   CardsContentJson,
-  CtaContentJson,
   FaqContentJson,
   HeroContentJson,
 } from '@/types/content';
 
-const defaultTrustItems = [
-  'Industrial-grade machines',
-  'Smart monitoring and reporting',
-  'End-to-end installation support',
-];
+const defaultHeroButtons: Record<Language, { primary: string; secondary: string }> = {
+  en: { primary: 'Browse Machine Solutions', secondary: 'More About SAAT Wash' },
+  km: { primary: 'មើលដំណោះស្រាយម៉ាស៊ីន', secondary: 'ស្វែងយល់បន្ថែមអំពី SAAT Wash' },
+};
+
+// Khmer fallback for the Benefits cards — the "home-benefits" CMS section has
+// no Khmer contentJson.items configured yet, so this covers the gap until an
+// admin fills in the Khmer cards through the CMS Structured Content editor.
+const defaultBenefitsByLanguage: Record<Language, { title: string; description: string }[]> = {
+  en: homeData.benefits,
+  km: [
+    {
+      title: 'ពីការគ្រប់គ្រងដោយដៃ ទៅជាស្វ័យប្រវត្តិកម្ម',
+      description:
+        'សូមលាឈប់ការតាមដានកាក់ កាលវិភាគ និងបញ្ហាម៉ាស៊ីនដោយដៃ — ទុកឱ្យបច្ចេកវិទ្យាឆ្លាតវៃជួយសម្រួល និងធ្វើឱ្យប្រតិបត្តិការបោកគក់ប្រចាំថ្ងៃរបស់អ្នកទៅជាស្វ័យប្រវត្តិ។',
+    },
+    {
+      title: 'ពីការស្មានទៅជាការគ្រប់គ្រងតាមពេលវេលាជាក់ស្តែង',
+      description:
+        'តាមដានស្ថានភាពម៉ាស៊ីន ការប្រើប្រាស់ និងចំណូលពីចម្ងាយ ជំនួសឱ្យការពឹងផ្អែកលើការត្រួតពិនិត្យរបស់បុគ្គលិកនៅនឹងកន្លែង និងកំណត់ត្រាចាស់។',
+    },
+    {
+      title: 'ពីម៉ាស៊ីនធម្មតា ទៅជាដំណោះស្រាយសម្រាប់អាជីវកម្ម',
+      description:
+        'ដំឡើងកម្រិតពីម៉ាស៊ីនបុរាណ ទៅជាប្រព័ន្ធឆ្លាតវៃដែលបានរចនាឡើងសម្រាប់ខ្នាត និងតម្រូវការរបស់សណ្ឋាគារ អាផាតមិន និងកន្លែងអាជីវកម្ម។',
+    },
+    {
+      title: 'ពីទិន្នន័យមានកម្រិត ទៅជាការសម្រេចចិត្តឆ្លាតវៃ',
+      description:
+        'ប្រែក្លាយទិន្នន័យម៉ាស៊ីន និងការប្រើប្រាស់តាមពេលវេលាជាក់ស្តែង ទៅជាការយល់ដឹងដ៏មានតម្លៃ ដែលជួយអ្នកឱ្យយល់ពីប្រតិបត្តិការបោកគក់ និងធ្វើការសម្រេចចិត្តអាជីវកម្មកាន់តែប្រសើរ។',
+    },
+  ],
+};
+
+const benefitsHeadingByLanguage: Record<
+  Language,
+  { eyebrow: string; heading: string; description: string }
+> = {
+  en: {
+    eyebrow: 'Benefits of SAAT Wash',
+    heading: 'Designed to Make Laundry Smarter',
+    description:
+      'Our solutions help businesses and property owners improve efficiency, reliability, and the overall laundry experience.',
+  },
+  km: {
+    eyebrow: 'អត្ថប្រយោជន៍របស់ SAAT Wash',
+    heading: 'រចនាឡើងដើម្បីធ្វើឱ្យការបោកគក់កាន់តែឆ្លាតវៃ',
+    description:
+      'ដំណោះស្រាយរបស់យើងជួយអាជីវកម្ម និងម្ចាស់អចលនទ្រព្យ ឱ្យប្រសើរឡើងនូវប្រសិទ្ធភាព ភាពជឿជាក់ និងបទពិសោធន៍បោកគក់ទាំងមូល។',
+  },
+};
+
+// All the "*ByLanguage" fallbacks below exist so a Khmer visitor never falls
+// through to English mock content when the CMS section/translation for that
+// part of the page is unavailable (outage, or simply not authored yet) —
+// each mirrors homeData's shape for its 'en' entry and supplies a full
+// Khmer equivalent for 'km', instead of homeData (English-only) being used
+// as the universal fallback regardless of language.
+const defaultHeroTextByLanguage: Record<Language, { title: string; description: string }> = {
+  en: { title: homeData.hero.title, description: homeData.hero.description },
+  km: {
+    title: 'អនាម័យត្រឹមត្រូវ។\nសណ្តាប់ធ្នាប់ជាប្រព័ន្ធ។',
+    description:
+      'ផ្តល់អំណាចដល់ម្ចាស់អចលនទ្រព្យជាមួយដំណោះស្រាយបោកគក់ឆ្លាតវៃ និងការគ្រប់គ្រងអនាម័យកម្រិតវិជ្ជាជីវៈ។',
+  },
+};
+
+const defaultServicesByLanguage: Record<Language, { title: string; description: string }[]> = {
+  en: homeData.services,
+  km: [
+    {
+      title: 'បោកគក់ឆ្លាតវៃសម្រាប់អាជីវកម្ម',
+      description:
+        'ដំណោះស្រាយឧបករណ៍ពេញលេញសម្រាប់សណ្ឋាគារ អាផាតមិន និងប្រតិបត្តិការបោកគក់ពាណិជ្ជកម្ម។',
+    },
+    {
+      title: 'ការថែទាំឆ្លាតវៃសម្រាប់ផ្ទះ',
+      description: 'ដំណោះស្រាយបោកគក់ទំនើប ដែលរចនាឡើងសម្រាប់ភាពងាយស្រួល និងអនាម័យកាន់តែប្រសើរ។',
+    },
+  ],
+};
+
+const defaultHowItWorksByLanguage: Record<
+  Language,
+  {
+    eyebrow: string;
+    heading: string;
+    description: string;
+    items: { title: string; description: string }[];
+  }
+> = {
+  en: {
+    eyebrow: 'How It Works',
+    heading: 'A Simple Path to Smarter Laundry',
+    description:
+      'From understanding your needs to getting your equipment ready, SAAT Wash helps make the process simple.',
+    items: homeData.howItWorks,
+  },
+  km: {
+    eyebrow: 'របៀបដំណើរការ',
+    heading: 'ផ្លូវសាមញ្ញឆ្ពោះទៅរកការបោកគក់ឆ្លាតវៃ',
+    description:
+      'ចាប់ពីការយល់ដឹងពីតម្រូវការរបស់អ្នក រហូតដល់ការរៀបចំឧបករណ៍ឱ្យរួចរាល់ SAAT Wash ជួយធ្វើឱ្យដំណើរការនេះមានភាពសាមញ្ញ។',
+    items: [
+      {
+        title: 'ប្រាប់ពីតម្រូវការរបស់អ្នក',
+        description: 'ប្រាប់យើងអំពីអចលនទ្រព្យ អាជីវកម្ម ឬតម្រូវការបោកគក់របស់អ្នក។',
+      },
+      {
+        title: 'ជ្រើសរើសដំណោះស្រាយត្រឹមត្រូវ',
+        description:
+          'ក្រុមការងាររបស់យើងជួយអ្នកជ្រើសរើសដំណោះស្រាយបោកគក់ដ៏សមស្របសម្រាប់តម្រូវការរបស់អ្នក។',
+      },
+      {
+        title: 'ការដំឡើងដោយអ្នកជំនាញ',
+        description: 'ក្រុមអ្នកជំនាញរបស់យើងធ្វើការដំឡើង និងរៀបចំឧបករណ៍បោកគក់របស់អ្នក។',
+      },
+      {
+        title: 'ចាប់ផ្តើមប្រើសេវាបោកគក់របស់អ្នក',
+        description:
+          'ចាប់ផ្តើមទទួលបទពិសោធន៍បោកគក់ដែលឆ្លាតវៃ មានប្រសិទ្ធភាព និងអាចទុកចិត្តបានជាងមុន។',
+      },
+    ],
+  },
+};
+
+const defaultAboutByLanguage: Record<
+  Language,
+  { title: string; description: string; features: { title: string; description: string }[] }
+> = {
+  en: {
+    title: homeData.about.title,
+    description: homeData.about.description,
+    features: homeData.about.features,
+  },
+  km: {
+    title: 'អំពី SAAT Wash',
+    description:
+      'SAAT Wash ផ្តល់ដំណោះស្រាយបោកគក់ឆ្លាតវៃសម្រាប់ទាំងគ្រួសារ និងអាជីវកម្ម ដោយផ្តល់សេវាបោកគក់ និងស្ងួតសំលៀកបំពាក់ដោយខ្លួនឯង ដែលភ្ជាប់ជាមួយបច្ចេកវិទ្យា IoT ផ្តល់នូវបទពិសោធន៍បោកគក់ដ៏ងាយស្រួល មានប្រសិទ្ធភាព និងអាចទុកចិត្តបាននៅទូទាំងប្រទេសកម្ពុជា។',
+    features: [
+      {
+        title: 'សុខភាពជាមុន',
+        description:
+          'កម្ចាត់បាក់តេរី 99.9% ដោយប្រើបច្ចេកវិទ្យាចាក់ថាមកម្តៅដែលបានចុះបញ្ជីប៉ាតង់របស់យើង។',
+      },
+      {
+        title: 'លំហូរមានប្រសិទ្ធភាព',
+        description:
+          'បង្កើនប្រសិទ្ធភាពវដ្តថាមពលដោយស្វ័យប្រវត្តិ ដោយផ្អែកលើទិន្នន័យអគ្គិសនីក្នុងតំបន់។',
+      },
+    ],
+  },
+};
+
+const defaultFaqByLanguage: Record<
+  Language,
+  {
+    eyebrow: string;
+    heading: string;
+    description: string;
+    items: { question: string; answer: string }[];
+  }
+> = {
+  en: {
+    eyebrow: 'Frequently Asked Questions',
+    heading: 'Everything You Need to Know',
+    description:
+      'Find answers to common questions about SAAT Wash services, machines, installation, and support.',
+    items: homeData.faq,
+  },
+  km: {
+    eyebrow: 'សំណួរដែលសួរញឹកញាប់',
+    heading: 'អ្វីៗគ្រប់យ៉ាងដែលអ្នកគួរដឹង',
+    description:
+      'ស្វែងរកចម្លើយចំពោះសំណួរទូទៅអំពីសេវាកម្ម ម៉ាស៊ីន ការដំឡើង និងការគាំទ្ររបស់ SAAT Wash។',
+    items: [
+      {
+        question: 'តើខ្ញុំអាចចាប់ផ្តើមប្រើសេវា SAAT Wash យ៉ាងដូចម្តេច?',
+        answer: 'សូមទាក់ទងក្រុមការងាររបស់យើង ហើយយើងនឹងណែនាំដំណោះស្រាយល្អបំផុតជូនអ្នក។',
+      },
+      {
+        question: 'តើអ្នកមានផ្តល់សេវាដំឡើងដែរឬទេ?',
+        answer: 'បាទ/ចាស៎ ក្រុមអ្នកជំនាញរបស់យើងផ្តល់សេវាដំឡើង។',
+      },
+      {
+        question: 'តើខ្ញុំប្រើប្រាស់ម៉ាស៊ីន SAAT Wash យ៉ាងដូចម្តេច?',
+        answer: 'ក្រុមការងាររបស់យើងនឹងណែនាំអ្នកបន្ទាប់ពីការដំឡើងរួចរាល់។',
+      },
+      {
+        question: 'តើខ្ញុំគួរធ្វើដូចម្តេចប្រសិនបើមានបញ្ហា?',
+        answer: 'សូមទាក់ទងក្រុមគាំទ្ររបស់យើងគ្រប់ពេលវេលា។',
+      },
+    ],
+  },
+};
+
+const defaultCtaByLanguage: Record<
+  Language,
+  { eyebrow: string; title: string; description: string; button: string }
+> = {
+  en: {
+    eyebrow: 'Ready to get started?',
+    title: homeData.cta.title,
+    description: homeData.cta.description,
+    button: homeData.cta.button2,
+  },
+  km: {
+    eyebrow: 'ត្រៀមខ្លួនចាប់ផ្តើមហើយឬនៅ?',
+    title: 'ត្រៀមខ្លួនធ្វើឱ្យលំហូរអនាម័យរបស់អ្នកទៅជាស្វ័យប្រវត្តិឬនៅ?',
+    description:
+      'ជួបប្រទះនឹងអនាគតនៃការបោកគក់ជាមួយ SAAT Wash។ មិនថាអ្នកត្រូវការដំណោះស្រាយបោកគក់ដែលអាចទុកចិត្តបានសម្រាប់ផ្ទះ ឬអាជីវកម្មរបស់អ្នកនោះទេ បច្ចេកវិទ្យាឆ្លាតវៃរបស់យើងផ្តល់នូវការប្រតិបត្តិការប្រកបដោយប្រសិទ្ធភាព ការសម្អាតដែលអាចទុកចិត្តបាន និងវិធីសាមញ្ញជាងមុនដើម្បីគ្រប់គ្រងគ្រប់វដ្តបោកគក់។',
+    button: 'ទាក់ទងផ្នែកលក់',
+  },
+};
+
+// Service cards' bullet list and CTA link text are hardcoded per-index in
+// the markup (not part of the CMS Cards item data), so they need their own
+// language lookup rather than coming from servicesItems.
+const servicesStaticLabels: Record<
+  Language,
+  { bullets: string[]; ctaByIndex: string[]; ctaDefault: string }
+> = {
+  en: {
+    bullets: ['Multi-site readiness', 'Professional installation and handover'],
+    ctaByIndex: ['Manage Fleet', 'Shop Collection'],
+    ctaDefault: 'Learn More',
+  },
+  km: {
+    bullets: ['ត្រៀមខ្លួនសម្រាប់ច្រើនទីតាំង', 'ការដំឡើង និងប្រគល់ជូនដោយអ្នកជំនាញ'],
+    ctaByIndex: ['គ្រប់គ្រងក្រុមម៉ាស៊ីន', 'មើលទំនិញ'],
+    ctaDefault: 'ស្វែងយល់បន្ថែម',
+  },
+};
+
+// "Popular Products" / "Explore Our Products" section has no CMS section
+// backing it at all, so its copy is a static bilingual lookup rather than
+// coming from sectionsByKey/translations like the rest of the page.
+const popularProductsLabels: Record<
+  Language,
+  {
+    badge: string;
+    headingLine1: string;
+    headingLine2: string;
+    description: string;
+    error: string;
+    loading: string;
+    swipeHint: string;
+  }
+> = {
+  en: {
+    badge: 'From Our Catalog',
+    headingLine1: 'Explore Our',
+    headingLine2: 'Products',
+    description:
+      "A look at what's available in our catalog. Designed for reliable performance, smarter operation, and everyday convenience.",
+    error: "Couldn't load our best-selling machines right now. Please try again later.",
+    loading: 'Loading machines…',
+    swipeHint: '← Swipe or scroll to explore more machines →',
+  },
+  km: {
+    badge: 'ពីកាតាឡុករបស់យើង',
+    headingLine1: 'ស្វែងយល់ផលិតផល',
+    headingLine2: 'របស់យើង',
+    description:
+      'សូមមើលផលិតផលដែលមាននៅក្នុងកាតាឡុករបស់យើង។ រចនាឡើងសម្រាប់ដំណើរការដ៏អាចទុកចិត្តបាន ប្រតិបត្តិការឆ្លាតវៃ និងភាពងាយស្រួលប្រចាំថ្ងៃ។',
+    error: 'មិនអាចផ្ទុកម៉ាស៊ីនលក់ដាច់បំផុតរបស់យើងបានទេពេលនេះ។ សូមព្យាយាមម្តងទៀត។',
+    loading: 'កំពុងផ្ទុកម៉ាស៊ីន…',
+    swipeHint: '← អូស ឬរំកិលដើម្បីមើលម៉ាស៊ីនបន្ថែម →',
+  },
+};
+
+const aboutSpotlightLabels: Record<
+  Language,
+  { iotEnabled: string; eyebrow: string; title: string; description: string; learnMore: string }
+> = {
+  en: {
+    iotEnabled: 'IoT Enabled',
+    eyebrow: 'Feature spotlight',
+    title: 'The SAAT One Ultra',
+    description:
+      'A premium solution for homes and smaller facilities that want clean cycles, quiet operation, and polished results.',
+    learnMore: 'Learn More',
+  },
+  km: {
+    iotEnabled: 'គាំទ្រដោយ IoT',
+    eyebrow: 'លក្ខណៈពិសេស',
+    title: 'SAAT One Ultra',
+    description:
+      'ដំណោះស្រាយកម្រិតខ្ពស់សម្រាប់គេហដ្ឋាន និងកន្លែងតូចៗ ដែលចង់បានវដ្តបោកគក់ស្អាត ដំណើរការស្ងាត់ និងលទ្ធផលល្អឥតខ្ចោះ។',
+    learnMore: 'ស្វែងយល់បន្ថែម',
+  },
+};
+
+const heroWidgetLabels: Record<
+  Language,
+  { eyebrow: string; liveOverview: string; cycleEfficiency: string; pause: string; resume: string }
+> = {
+  en: {
+    eyebrow: 'Next-gen industrial care',
+    liveOverview: 'Live machine overview',
+    cycleEfficiency: 'Cycle efficiency',
+    pause: 'Pause',
+    resume: 'Resume',
+  },
+  km: {
+    eyebrow: 'ការថែទាំឧស្សាហកម្មជំនាន់ថ្មី',
+    liveOverview: 'ទិដ្ឋភាពម៉ាស៊ីនផ្ទាល់',
+    cycleEfficiency: 'ប្រសិទ្ធភាពវដ្ត',
+    pause: 'ផ្អាក',
+    resume: 'បន្ត',
+  },
+};
 
 const formatPrice = (price: number, currency: string) =>
   price
@@ -161,7 +467,8 @@ function useReducedMotion() {
   return { reducedMotion, reducedMotionRef };
 }
 
-function HeroVisual({ images: heroImages }: { images: string[] }) {
+function HeroVisual({ images: heroImages, language }: { images: string[]; language: Language }) {
+  const labels = heroWidgetLabels[language];
   const [index, setIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const pausedRef = useRef(false);
@@ -254,7 +561,7 @@ function HeroVisual({ images: heroImages }: { images: string[] }) {
             style={{ animation: reducedMotion ? 'none' : 'float-y 5s ease-in-out infinite' }}
           >
             <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-500 sm:text-[11px]">
-              Live machine overview
+              {labels.liveOverview}
             </p>
           </div>
 
@@ -263,7 +570,7 @@ function HeroVisual({ images: heroImages }: { images: string[] }) {
             style={{ animation: reducedMotion ? 'none' : 'float-y 5.5s ease-in-out infinite 0.4s' }}
           >
             <div className="flex items-center justify-between gap-3 text-[10px] sm:text-xs">
-              <span className="font-semibold text-slate-800">Cycle efficiency</span>
+              <span className="font-semibold text-slate-800">{labels.cycleEfficiency}</span>
               <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[9px] font-semibold text-blue-700 sm:text-[10px]">
                 98%
               </span>
@@ -288,7 +595,7 @@ function HeroVisual({ images: heroImages }: { images: string[] }) {
                 className="flex h-7 items-center gap-1 rounded-full bg-white/80 px-2 text-[9px] font-semibold text-slate-700 shadow-sm backdrop-blur transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 sm:h-10 sm:px-2.5 sm:text-[10px]"
               >
                 {isPaused || reducedMotion ? <Play size={12} /> : <Pause size={12} />}
-                {isPaused || reducedMotion ? 'Resume' : 'Pause'}
+                {isPaused || reducedMotion ? labels.resume : labels.pause}
               </button>
 
               {heroImages.map((_, i) => (
@@ -598,84 +905,95 @@ export default function Home() {
 
   // Hero
   const heroSection = sectionsByKey.get('home-hero');
-  const heroTranslation = pickTranslation(heroSection, language);
+  const heroTranslation = pickTranslationStrict(heroSection, language);
   const heroContentJson = (heroTranslation?.contentJson ?? {}) as HeroContentJson;
   const heroMediaUrl = useMediaUrl(heroSection?.primaryMediaId);
-  const heroTitle = heroTranslation?.title ?? homeData.hero.title;
-  const heroDescription = heroTranslation?.description ?? homeData.hero.description;
-  const heroPrimaryButton = heroTranslation?.buttonText ?? homeData.hero.primaryButton;
+  const heroTitle = heroTranslation?.title ?? defaultHeroTextByLanguage[language].title;
+  const heroDescription =
+    heroTranslation?.description ?? defaultHeroTextByLanguage[language].description;
+  const heroPrimaryButton = heroTranslation?.buttonText ?? defaultHeroButtons[language].primary;
   const heroPrimaryButtonUrl = heroTranslation?.buttonUrl ?? '/marketplace';
-  const heroSecondaryButton = heroContentJson.secondaryButtonText ?? homeData.hero.secondaryButton;
+  const heroSecondaryButton =
+    heroContentJson.secondaryButtonText ?? defaultHeroButtons[language].secondary;
   const heroSecondaryButtonUrl = heroContentJson.secondaryButtonUrl ?? '/about';
   const heroImages = pickStringArray(
     heroContentJson.images,
     heroMediaUrl ? [heroMediaUrl] : homeData.hero.images,
   );
-  const trustItems = pickStringArray(heroContentJson.trustItems, defaultTrustItems);
 
   // Benefits / Services / How it works — all render as card grids
-  const benefitsTranslation = pickTranslation(sectionsByKey.get('home-benefits'), language);
+  const benefitsTranslation = pickTranslationStrict(sectionsByKey.get('home-benefits'), language);
   const benefitsItems = pickCardItems(
     (benefitsTranslation?.contentJson as CardsContentJson | undefined)?.items,
-    homeData.benefits,
+    defaultBenefitsByLanguage[language],
   );
-  const benefitsEyebrow = benefitsTranslation?.subtitle ?? 'Benefits of SAAT Wash';
-  const benefitsHeading = benefitsTranslation?.title ?? 'Designed to Make Laundry Smarter';
+  const benefitsEyebrow =
+    benefitsTranslation?.subtitle ?? benefitsHeadingByLanguage[language].eyebrow;
+  const benefitsHeading = benefitsTranslation?.title ?? benefitsHeadingByLanguage[language].heading;
   const benefitsDescription =
-    benefitsTranslation?.description ??
-    'Our solutions help businesses and property owners improve efficiency, reliability, and the overall laundry experience.';
+    benefitsTranslation?.description ?? benefitsHeadingByLanguage[language].description;
 
-  const servicesTranslation = pickTranslation(sectionsByKey.get('home-services'), language);
+  const servicesTranslation = pickTranslationStrict(sectionsByKey.get('home-services'), language);
   const servicesItems = pickCardItems(
     (servicesTranslation?.contentJson as CardsContentJson | undefined)?.items,
-    homeData.services,
+    defaultServicesByLanguage[language],
   );
 
-  const howItWorksTranslation = pickTranslation(sectionsByKey.get('home-how-it-works'), language);
+  const howItWorksTranslation = pickTranslationStrict(
+    sectionsByKey.get('home-how-it-works'),
+    language,
+  );
   const howItWorksItems = pickCardItems(
     (howItWorksTranslation?.contentJson as CardsContentJson | undefined)?.items,
-    homeData.howItWorks,
+    defaultHowItWorksByLanguage[language].items,
   );
-  const howItWorksEyebrow = howItWorksTranslation?.subtitle ?? 'How It Works';
-  const howItWorksHeading = howItWorksTranslation?.title ?? 'A Simple Path to Smarter Laundry';
+  const howItWorksEyebrow =
+    howItWorksTranslation?.subtitle ?? defaultHowItWorksByLanguage[language].eyebrow;
+  const howItWorksHeading =
+    howItWorksTranslation?.title ?? defaultHowItWorksByLanguage[language].heading;
   const howItWorksDescription =
-    howItWorksTranslation?.description ??
-    'From understanding your needs to getting your equipment ready, SAAT Wash helps make the process simple.';
+    howItWorksTranslation?.description ?? defaultHowItWorksByLanguage[language].description;
 
   // About
   const aboutSection = sectionsByKey.get('home-about');
-  const aboutTranslation = pickTranslation(aboutSection, language);
+  const aboutTranslation = pickTranslationStrict(aboutSection, language);
   const aboutContentJson = (aboutTranslation?.contentJson ?? {}) as AboutContentJson;
   const aboutMediaUrl = useMediaUrl(aboutSection?.primaryMediaId);
-  const aboutTitle = aboutTranslation?.title ?? homeData.about.title;
-  const aboutDescription = aboutTranslation?.description ?? homeData.about.description;
+  const aboutTitle = aboutTranslation?.title ?? defaultAboutByLanguage[language].title;
+  const aboutDescription =
+    aboutTranslation?.description ?? defaultAboutByLanguage[language].description;
   const aboutImage = aboutMediaUrl ?? homeData.about.image;
-  const validatedAboutFeatures = pickCardItems(aboutContentJson.features, homeData.about.features);
+  const validatedAboutFeatures = pickCardItems(
+    aboutContentJson.features,
+    defaultAboutByLanguage[language].features,
+  );
   const aboutFeatures =
-    validatedAboutFeatures.length >= 2 ? validatedAboutFeatures : homeData.about.features;
+    validatedAboutFeatures.length >= 2
+      ? validatedAboutFeatures
+      : defaultAboutByLanguage[language].features;
 
   // FAQ
-  const faqTranslation = pickTranslation(sectionsByKey.get('home-faq'), language);
+  const faqTranslation = pickTranslationStrict(sectionsByKey.get('home-faq'), language);
   const faqRaw = pickFaqItems(
     (faqTranslation?.contentJson as FaqContentJson | undefined)?.faqs,
-    homeData.faq,
+    defaultFaqByLanguage[language].items,
   );
   const faqItems = faqRaw.map((item, index) => ({ ...item, id: index }));
-  const faqEyebrow = faqTranslation?.subtitle ?? 'Frequently Asked Questions';
-  const faqHeading = faqTranslation?.title ?? 'Everything You Need to Know';
-  const faqDescription =
-    faqTranslation?.description ??
-    'Find answers to common questions about SAAT Wash services, machines, installation, and support.';
+  const faqEyebrow = faqTranslation?.subtitle ?? defaultFaqByLanguage[language].eyebrow;
+  const faqHeading = faqTranslation?.title ?? defaultFaqByLanguage[language].heading;
+  const faqDescription = faqTranslation?.description ?? defaultFaqByLanguage[language].description;
 
   // CTA
-  const ctaTranslation = pickTranslation(sectionsByKey.get('home-cta'), language);
-  const ctaContentJson = (ctaTranslation?.contentJson ?? {}) as CtaContentJson;
-  const ctaTitle = ctaTranslation?.title ?? homeData.cta.title;
-  const ctaDescription = ctaTranslation?.description ?? homeData.cta.description;
-  const ctaButton1 = ctaTranslation?.buttonText ?? homeData.cta.button1;
-  const ctaButton1Url = ctaTranslation?.buttonUrl ?? '/contact';
-  const ctaButton2 = ctaContentJson.secondaryButtonText ?? homeData.cta.button2;
-  const ctaButton2Url = ctaContentJson.secondaryButtonUrl ?? '/contact';
+  const ctaTranslation = pickTranslationStrict(sectionsByKey.get('home-cta'), language);
+  const ctaEyebrow = ctaTranslation?.subtitle ?? defaultCtaByLanguage[language].eyebrow;
+  const ctaTitle = ctaTranslation?.title ?? defaultCtaByLanguage[language].title;
+  const ctaDescription = ctaTranslation?.description ?? defaultCtaByLanguage[language].description;
+  // Only one CTA button renders on the homepage (product decision), so it
+  // uses the CMS section's primary buttonText/buttonUrl fields rather than
+  // the secondary ones — those stay the standard, non-JSON fields admins
+  // already edit for this section, instead of leaving them unused.
+  const ctaButton = ctaTranslation?.buttonText ?? defaultCtaByLanguage[language].button;
+  const ctaButtonUrl = ctaTranslation?.buttonUrl ?? '/contact';
 
   useEffect(() => {
     if (location.pathname !== '/' || !location.hash) {
@@ -745,11 +1063,11 @@ export default function Home() {
         }
       `}</style>
 
-      <section className="relative mx-auto grid max-w-6xl gap-8 overflow-hidden px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-16">
+      <section className="relative mx-auto grid max-w-7xl gap-8 overflow-hidden px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-16">
         <div className="max-w-xl">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-blue-700">
             <Sparkles size={12} />
-            Next-gen industrial care
+            {heroWidgetLabels[language].eyebrow}
           </div>
 
           <h1 className="font-display max-w-lg whitespace-pre-line text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-slate-950 sm:text-4xl sm:leading-[1.05] md:text-5xl lg:text-6xl">
@@ -792,28 +1110,14 @@ export default function Home() {
               {heroSecondaryButton}
             </Link>
           </div>
-
-          <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {trustItems.map((item) => (
-              <div
-                key={item}
-                className="flex items-center gap-2 rounded-xl border border-white/80 bg-white/90 px-3 py-2.5 text-sm text-slate-600 shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
-                  <Check size={13} />
-                </div>
-                <span className="min-w-0 leading-5">{item}</span>
-              </div>
-            ))}
-          </div>
         </div>
 
-        <HeroVisual images={heroImages} />
+        <HeroVisual images={heroImages} language={language} />
       </section>
 
       <section
         id="benefits"
-        className="scroll-mt-20 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
+        className="scroll-mt-20 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
       >
         <Reveal className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
@@ -864,21 +1168,22 @@ export default function Home() {
           <div className="absolute -right-32 bottom-10 h-80 w-80 rounded-full bg-cyan-100/60 blur-3xl" />
         </div>
 
-        <Reveal className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <Reveal className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-700 shadow-sm sm:px-4 sm:py-2 sm:text-xs">
               <span className="h-2 w-2 rounded-full bg-blue-600" />
-              From Our Catalog
+              {popularProductsLabels[language].badge}
             </div>
 
             <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-slate-950 sm:text-3xl lg:text-4xl xl:text-5xl">
-              Explore Our
-              <span className="block text-blue-600">Products</span>
+              {popularProductsLabels[language].headingLine1}
+              <span className="block text-blue-600">
+                {popularProductsLabels[language].headingLine2}
+              </span>
             </h2>
 
             <p className="mx-auto mt-5 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7 lg:text-lg">
-              A look at what's available in our catalog. Designed for reliable performance, smarter
-              operation, and everyday convenience.
+              {popularProductsLabels[language].description}
             </p>
           </div>
 
@@ -890,10 +1195,12 @@ export default function Home() {
 
           {isError ? (
             <div className="mx-auto mt-10 max-w-md rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-center text-sm font-medium text-red-700">
-              Couldn't load our best-selling machines right now. Please try again later.
+              {popularProductsLabels[language].error}
             </div>
           ) : isLoading ? (
-            <div className="mt-10 text-center text-sm text-slate-500">Loading machines…</div>
+            <div className="mt-10 text-center text-sm text-slate-500">
+              {popularProductsLabels[language].loading}
+            </div>
           ) : popularProducts.length === 0 ? null : (
             <>
               <div className="relative mt-10 sm:mt-12">
@@ -902,7 +1209,7 @@ export default function Home() {
 
               <div className="mt-7 text-center">
                 <p className="text-xs font-medium text-slate-400">
-                  ← Swipe or scroll to explore more machines →
+                  {popularProductsLabels[language].swipeHint}
                 </p>
               </div>
             </>
@@ -912,7 +1219,7 @@ export default function Home() {
 
       <section
         id="services"
-        className="scroll-mt-20 mx-auto max-w-6xl px-4 pb-8 pt-8 sm:px-6 sm:pt-10 lg:px-8"
+        className="scroll-mt-20 mx-auto max-w-7xl px-4 pb-8 pt-8 sm:px-6 sm:pt-10 lg:px-8"
       >
         <div className="grid grid-cols-1 gap-4 rounded-[1.6rem] border border-slate-200 bg-white p-3 shadow-[0_16px_45px_rgba(15,23,42,0.05)] sm:p-4 md:grid-cols-2">
           {servicesItems.map((service, index) => (
@@ -928,24 +1235,21 @@ export default function Home() {
                   {service.description}
                 </p>
                 <ul className="mt-4 space-y-2 text-sm text-slate-700">
-                  <li className="flex items-center gap-3">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
-                      <Check size={13} />
-                    </span>
-                    <span className="leading-5">Multi-site readiness</span>
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
-                      <Check size={13} />
-                    </span>
-                    <span className="leading-5">Professional installation and handover</span>
-                  </li>
+                  {servicesStaticLabels[language].bullets.map((bullet) => (
+                    <li key={bullet} className="flex items-center gap-3">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+                        <Check size={13} />
+                      </span>
+                      <span className="leading-5">{bullet}</span>
+                    </li>
+                  ))}
                 </ul>
                 <Link
                   to="/marketplace"
                   className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-blue-800"
                 >
-                  {index === 0 ? 'Manage Fleet' : 'Shop Collection'}
+                  {servicesStaticLabels[language].ctaByIndex[index] ??
+                    servicesStaticLabels[language].ctaDefault}
                   <ArrowRight size={14} />
                 </Link>
               </article>
@@ -956,7 +1260,7 @@ export default function Home() {
 
       <section
         id="how-it-works"
-        className="scroll-mt-20 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
+        className="scroll-mt-20 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
       >
         <Reveal className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
@@ -991,7 +1295,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 py-8 sm:px-6 lg:grid-cols-[0.95fr_1fr] lg:px-8 lg:py-12">
+      <section className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-8 sm:px-6 lg:grid-cols-[0.95fr_1fr] lg:px-8 lg:py-12">
         <Reveal className="relative overflow-hidden rounded-[1.5rem] border border-slate-200 bg-[linear-gradient(160deg,#eff6ff_0%,#ffffff_52%,#dbeafe_100%)] p-5 shadow-[0_14px_40px_rgba(15,23,42,0.07)]">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.14),transparent_30%)]" />
 
@@ -1010,26 +1314,25 @@ export default function Home() {
               style={{ animation: 'bob 4s ease-in-out infinite' }}
             >
               <Sparkles size={13} />
-              IoT Enabled
+              {aboutSpotlightLabels[language].iotEnabled}
             </div>
           </div>
 
           <div className="relative mt-6 rounded-[1.2rem] border border-white/80 bg-white/90 p-4 shadow-sm backdrop-blur">
             <p className="text-[12px] font-semibold uppercase tracking-[0.24em] text-blue-700">
-              Feature spotlight
+              {aboutSpotlightLabels[language].eyebrow}
             </p>
             <h3 className="mt-1.5 text-lg font-semibold text-slate-950 sm:text-xl">
-              The SAAT One Ultra
+              {aboutSpotlightLabels[language].title}
             </h3>
             <p className="mt-1.5 max-w-sm text-sm leading-6 text-slate-600 sm:text-base">
-              A premium solution for homes and smaller facilities that want clean cycles, quiet
-              operation, and polished results.
+              {aboutSpotlightLabels[language].description}
             </p>
             <Link
               to="/marketplace"
               className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-blue-700 shadow-sm ring-1 ring-blue-100"
             >
-              Learn More
+              {aboutSpotlightLabels[language].learnMore}
               <ArrowRight size={13} />
             </Link>
           </div>
@@ -1072,7 +1375,7 @@ export default function Home() {
 
       <section
         id="faq"
-        className="scroll-mt-20 mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
+        className="scroll-mt-20 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
       >
         <Reveal className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
@@ -1086,7 +1389,7 @@ export default function Home() {
           </p>
         </Reveal>
 
-        <div className="mt-8 space-y-3">
+        <div className="mx-auto mt-8 max-w-4xl space-y-3">
           {faqItems.map((item) => {
             const open = item.id === activeFaq;
             const answerId = `faq-answer-${item.id}`;
@@ -1134,7 +1437,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-10 sm:pb-14 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 pb-10 sm:pb-14 sm:px-6 lg:px-8">
         <Reveal className="relative overflow-hidden rounded-[1.7rem] bg-[#0f3f9f] px-5 py-10 text-center text-white shadow-[0_24px_60px_rgba(15,63,159,0.22)] sm:px-8 sm:py-12">
           <div
             className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-sky-400/20 blur-3xl"
@@ -1148,7 +1451,7 @@ export default function Home() {
 
           <div className="relative mx-auto max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-200">
-              Ready to get started?
+              {ctaEyebrow}
             </p>
             <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl lg:text-4xl">
               {ctaTitle}
@@ -1159,17 +1462,11 @@ export default function Home() {
 
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link
-                to={ctaButton1Url}
+                to={ctaButtonUrl}
                 className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#0f3f9f] transition hover:-translate-y-0.5 hover:bg-blue-50"
               >
-                {ctaButton1}
+                {ctaButton}
                 <ArrowRight size={15} />
-              </Link>
-              <Link
-                to={ctaButton2Url}
-                className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15"
-              >
-                {ctaButton2}
               </Link>
             </div>
           </div>
