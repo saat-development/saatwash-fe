@@ -1,7 +1,34 @@
 import { fetchAllProducts, fetchProductCategories, fetchProductDetail } from '@/api/product';
-import type { Product, ProductCategory, ProductDetail, ProductSummary } from '@/types/product';
+import type {
+  Product,
+  ProductCategory,
+  ProductDetail,
+  ProductSummary,
+  ProductVariant,
+} from '@/types/product';
 
 const FALLBACK_IMAGE = '/images/hero-machine.png';
+
+/** The variant a product's card/detail page selects and displays by default: the active default variant, or the first active one. */
+export function pickDefaultVariant(variants: ProductVariant[]): ProductVariant | null {
+  return (
+    variants.find((variant) => variant.isDefault && variant.isActive) ??
+    variants.find((variant) => variant.isActive) ??
+    null
+  );
+}
+
+/**
+ * The price actually shown to the customer for a product — the default
+ * variant's price when one exists, falling back to the product's own price.
+ * Must be used anywhere a product's price is displayed or compared (e.g.
+ * sorting), since `product.price` alone (the catalog's aggregate minimum
+ * across all variants) can differ from the specific variant a product card
+ * displays.
+ */
+export function getDisplayPrice(product: Product): number {
+  return pickDefaultVariant(product.variants)?.price ?? product.price;
+}
 
 export interface Catalog {
   products: Product[];
@@ -27,6 +54,11 @@ function normalizeProduct(product: ProductSummary | ProductDetail): Product {
     currency: product.currency,
     image: product.image ?? FALLBACK_IMAGE,
     images,
+    isAvailable: product.isAvailable ?? true,
+    productType: product.productType,
+    brand: product.brand,
+    specifications: product.specifications ?? {},
+    variants: product.variants ?? [],
   };
 }
 

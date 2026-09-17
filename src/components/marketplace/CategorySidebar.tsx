@@ -41,14 +41,14 @@ export default function CategorySidebar({ categories, products, selected, onChan
           aria-pressed={selected === 'all'}
           className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition-all ${
             selected === 'all'
-              ? 'bg-[linear-gradient(135deg,#0f2f6d_0%,#2563eb_100%)] text-white shadow-md shadow-blue-200'
+              ? 'border border-blue-300 bg-[linear-gradient(135deg,#eef4ff_0%,#e4edff_50%,#dbeafe_100%)] text-blue-700 shadow-sm ring-1 ring-blue-200'
               : 'bg-white text-slate-700 ring-1 ring-slate-100 hover:bg-slate-50 hover:text-blue-700'
           }`}
         >
           <span className="flex items-center gap-3">
             <LayoutGrid
               className={`h-5 w-5 shrink-0 ${
-                selected === 'all' ? 'text-sky-200' : 'text-blue-600'
+                selected === 'all' ? 'text-blue-700' : 'text-blue-600'
               }`}
             />
             All Products
@@ -56,7 +56,7 @@ export default function CategorySidebar({ categories, products, selected, onChan
 
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-              selected === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+              selected === 'all' ? 'bg-white/70 text-blue-700' : 'bg-slate-100 text-slate-500'
             }`}
           >
             {getCount('all')}
@@ -76,20 +76,20 @@ export default function CategorySidebar({ categories, products, selected, onChan
               aria-pressed={isActive}
               className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition-all ${
                 isActive
-                  ? 'bg-[linear-gradient(135deg,#0f2f6d_0%,#2563eb_100%)] text-white shadow-md shadow-blue-200'
+                  ? 'border border-blue-300 bg-[linear-gradient(135deg,#eef4ff_0%,#e4edff_50%,#dbeafe_100%)] text-blue-700 shadow-sm ring-1 ring-blue-200'
                   : 'bg-white text-slate-700 ring-1 ring-slate-100 hover:bg-slate-50 hover:text-blue-700'
               }`}
             >
               <span className="flex items-center gap-3">
                 <Icon
-                  className={`h-5 w-5 shrink-0 ${isActive ? 'text-sky-200' : 'text-blue-600'}`}
+                  className={`h-5 w-5 shrink-0 ${isActive ? 'text-blue-700' : 'text-blue-600'}`}
                 />
                 {category.name}
               </span>
 
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                  isActive ? 'bg-white/70 text-blue-700' : 'bg-slate-100 text-slate-500'
                 }`}
               >
                 {getCount(category.id)}

@@ -1,6 +1,7 @@
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/types/product';
+import { pickDefaultVariant } from '@/services/product.service';
 import OrderModal from './OrderModal';
 
 interface Props {
@@ -21,6 +22,10 @@ function formatPrice(price: number, currency: string): string {
 function ProductCard({ product }: Props) {
   const [imgError, setImgError] = useState(false);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
+  const hasVariants = product.variants.length > 0;
+  const activeVariant = useMemo(() => pickDefaultVariant(product.variants), [product.variants]);
+  const displayPrice = activeVariant ? activeVariant.price : product.price;
+  const canOrder = product.isAvailable && (!hasVariants || Boolean(activeVariant?.isActive));
 
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_20px_45px_rgba(15,47,109,0.12)]">
@@ -43,23 +48,32 @@ function ProductCard({ product }: Props) {
         <span className="absolute left-3 top-3 rounded-full bg-blue-600/90 px-3 py-1 text-xs font-semibold text-white shadow-sm">
           {product.categoryName}
         </span>
+
+        {!product.isAvailable && (
+          <span className="absolute right-3 top-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white shadow-sm">
+            Unavailable
+          </span>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="mt-2 flex-1 text-base font-bold text-slate-900 line-clamp-2">
-          {product.name}
-        </h3>
+        <h3 className="mt-2 text-base font-bold text-slate-900 line-clamp-2">{product.name}</h3>
+
+        <p className="mt-1 flex-1 text-sm text-slate-500 line-clamp-2">
+          {product.description || ' '}
+        </p>
 
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
           <div>
             <span className="block text-lg font-extrabold text-slate-900">
-              {formatPrice(product.price, product.currency)}
+              {formatPrice(displayPrice, product.currency)}
             </span>
           </div>
           <button
             type="button"
             onClick={() => setIsOrderModalOpen(true)}
-            className="inline-flex h-7 items-center justify-center rounded-lg bg-blue-700 px-2.5 text-sm font-medium whitespace-nowrap text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200"
+            disabled={!canOrder}
+            className="inline-flex h-7 items-center justify-center rounded-lg bg-blue-700 px-2.5 text-sm font-medium whitespace-nowrap text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={`Buy ${product.name} now`}
           >
             Buy Now
@@ -67,16 +81,17 @@ function ProductCard({ product }: Props) {
         </div>
       </div>
 
-      {isOrderModalOpen && (
+      {isOrderModalOpen && canOrder && (
         <OrderModal
           productId={product.id}
+          productVariantId={activeVariant?.id}
           productName={product.name}
           productCategory={product.categoryName}
           productImage={product.image}
           quantity={1}
-          unitPrice={product.price}
+          unitPrice={displayPrice}
           currency={product.currency}
-          formattedUnitPrice={formatPrice(product.price, product.currency)}
+          formattedUnitPrice={formatPrice(displayPrice, product.currency)}
           onClose={() => setIsOrderModalOpen(false)}
         />
       )}

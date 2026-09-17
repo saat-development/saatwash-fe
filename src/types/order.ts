@@ -1,5 +1,7 @@
 export interface OrderRequest {
   productId: string;
+  /** Selected ProductVariant.id. Omit to let the backend auto-select the cheapest active variant. */
+  productVariantId?: string;
   quantity: number;
   customerName: string;
   customerPhone: string;

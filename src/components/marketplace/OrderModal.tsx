@@ -22,6 +22,7 @@ import type { Invoice } from '@/types/order';
 
 interface Props {
   productId: string;
+  productVariantId?: string;
   productName: string;
   productCategory?: string;
   productImage?: string;
@@ -34,6 +35,7 @@ interface Props {
 
 export default function OrderModal({
   productId,
+  productVariantId,
   productName,
   productCategory,
   productImage,
@@ -78,6 +80,7 @@ export default function OrderModal({
     try {
       const result = await placeOrder({
         productId,
+        productVariantId,
         quantity: localQuantity,
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
