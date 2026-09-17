@@ -1,8 +1,17 @@
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { FaFacebook, FaLinkedin } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { resolveMediaUrl } from '@/api/publicAxios';
 
 export default function Footer() {
+  const { data: siteSettings } = useSiteSettings();
+  const logoUrl = resolveMediaUrl(siteSettings?.logoMedia?.url) ?? '/logo.png';
+  const brandName = siteSettings?.brandName ?? 'SAAT Wash';
+  const contactEmail = siteSettings?.contactEmail ?? 'contact@saatwash.com';
+  const contactPhone = siteSettings?.contactPhone ?? '+855 12 345 678';
+  const addressText = siteSettings?.addressText ?? 'Phnom Penh, Cambodia';
+
   return (
     <footer className="border-t border-slate-200 bg-blue-50">
       <div className="mx-auto max-w-7xl px-6 py-12">
@@ -10,9 +19,9 @@ export default function Footer() {
           {/* Company */}
           <div>
             <div className="mb-4 flex items-center gap-3">
-              <img src="/logo.png" alt="SAAT Wash" className="h-10 w-10" />
+              <img src={logoUrl} alt={brandName} className="h-10 w-10" />
 
-              <span className="text-xl font-bold text-blue-900">SAAT Wash</span>
+              <span className="text-xl font-bold text-blue-900">{brandName}</span>
             </div>
 
             <p className="mb-6 text-base leading-7 text-slate-700">
@@ -100,17 +109,17 @@ export default function Footer() {
             <div className="space-y-4 text-base text-slate-700">
               <div className="flex items-start gap-3">
                 <MapPin size={18} className="mt-0.5 shrink-0 text-blue-700" />
-                <span className="min-w-0 break-words">Phnom Penh, Cambodia</span>
+                <span className="min-w-0 break-words">{addressText}</span>
               </div>
 
               <div className="flex items-start gap-3">
                 <Mail size={18} className="mt-0.5 shrink-0 text-blue-700" />
-                <span className="min-w-0 break-all">contact@saatwash.com</span>
+                <span className="min-w-0 break-all">{contactEmail}</span>
               </div>
 
               <div className="flex items-start gap-3">
                 <Phone size={18} className="mt-0.5 shrink-0 text-blue-700" />
-                <span className="min-w-0 break-words">+855 12 345 678</span>
+                <span className="min-w-0 break-words">{contactPhone}</span>
               </div>
             </div>
           </div>
@@ -118,7 +127,7 @@ export default function Footer() {
 
         {/* Bottom Copyright */}
         <div className="mt-10 border-t border-slate-300 pt-6 text-center text-base text-slate-600">
-          © {new Date().getFullYear()} SAAT Wash. All rights reserved.
+          © {new Date().getFullYear()} {brandName}. All rights reserved.
         </div>
       </div>
     </footer>

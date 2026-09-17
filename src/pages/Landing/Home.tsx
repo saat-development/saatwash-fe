@@ -13,6 +13,7 @@ import {
   Warehouse,
   Waves,
   Settings,
+  Wifi,
   Zap,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -165,29 +166,55 @@ const defaultHowItWorksByLanguage: Record<
 
 const defaultAboutByLanguage: Record<
   Language,
-  { title: string; description: string; features: { title: string; description: string }[] }
+  {
+    eyebrow: string;
+    title: string;
+    description: string;
+    features: { title: string; description: string }[];
+    ctaLabel: string;
+  }
 > = {
   en: {
+    eyebrow: 'About SAAT Wash',
     title: homeData.about.title,
-    description: homeData.about.description,
-    features: homeData.about.features,
+    description:
+      'SAAT Wash provides smart laundry solutions for homes and businesses, combining IoT technology with reliable washing and drying services.',
+    features: [
+      {
+        title: 'Health First',
+        description: '99.9% cleaner washing with advanced technology.',
+      },
+      {
+        title: 'Efficient Flow',
+        description: 'Smarter cycles for efficient laundry operations.',
+      },
+      {
+        title: 'IoT Connected',
+        description: 'Monitor machines remotely in real time.',
+      },
+    ],
+    ctaLabel: 'Learn More',
   },
   km: {
+    eyebrow: 'អំពី SAAT Wash',
     title: 'អំពី SAAT Wash',
     description:
-      'SAAT Wash ផ្តល់ដំណោះស្រាយបោកគក់ឆ្លាតវៃសម្រាប់ទាំងគ្រួសារ និងអាជីវកម្ម ដោយផ្តល់សេវាបោកគក់ និងស្ងួតសំលៀកបំពាក់ដោយខ្លួនឯង ដែលភ្ជាប់ជាមួយបច្ចេកវិទ្យា IoT ផ្តល់នូវបទពិសោធន៍បោកគក់ដ៏ងាយស្រួល មានប្រសិទ្ធភាព និងអាចទុកចិត្តបាននៅទូទាំងប្រទេសកម្ពុជា។',
+      'SAAT Wash ផ្តល់ដំណោះស្រាយបោកគក់ឆ្លាតវៃសម្រាប់ផ្ទះ និងអាជីវកម្ម ដោយភ្ជាប់បច្ចេកវិទ្យា IoT ជាមួយសេវាបោកគក់ និងស្ងួតដ៏ជឿជាក់។',
     features: [
       {
         title: 'សុខភាពជាមុន',
-        description:
-          'កម្ចាត់បាក់តេរី 99.9% ដោយប្រើបច្ចេកវិទ្យាចាក់ថាមកម្តៅដែលបានចុះបញ្ជីប៉ាតង់របស់យើង។',
+        description: 'សម្អាតកាន់តែស្អាត 99.9% ជាមួយបច្ចេកវិទ្យាទំនើប។',
       },
       {
         title: 'លំហូរមានប្រសិទ្ធភាព',
-        description:
-          'បង្កើនប្រសិទ្ធភាពវដ្តថាមពលដោយស្វ័យប្រវត្តិ ដោយផ្អែកលើទិន្នន័យអគ្គិសនីក្នុងតំបន់។',
+        description: 'វដ្តឆ្លាតវៃសម្រាប់ប្រតិបត្តិការបោកគក់ប្រកបដោយប្រសិទ្ធភាព។',
+      },
+      {
+        title: 'ភ្ជាប់ជាមួយ IoT',
+        description: 'តាមដានម៉ាស៊ីនពីចម្ងាយតាមពេលវេលាជាក់ស្តែង។',
       },
     ],
+    ctaLabel: 'ស្វែងយល់បន្ថែម',
   },
 };
 
@@ -305,28 +332,6 @@ const popularProductsLabels: Record<
     error: 'មិនអាចផ្ទុកម៉ាស៊ីនលក់ដាច់បំផុតរបស់យើងបានទេពេលនេះ។ សូមព្យាយាមម្តងទៀត។',
     loading: 'កំពុងផ្ទុកម៉ាស៊ីន…',
     swipeHint: '← អូស ឬរំកិលដើម្បីមើលម៉ាស៊ីនបន្ថែម →',
-  },
-};
-
-const aboutSpotlightLabels: Record<
-  Language,
-  { iotEnabled: string; eyebrow: string; title: string; description: string; learnMore: string }
-> = {
-  en: {
-    iotEnabled: 'IoT Enabled',
-    eyebrow: 'Feature spotlight',
-    title: 'The SAAT One Ultra',
-    description:
-      'A premium solution for homes and smaller facilities that want clean cycles, quiet operation, and polished results.',
-    learnMore: 'Learn More',
-  },
-  km: {
-    iotEnabled: 'គាំទ្រដោយ IoT',
-    eyebrow: 'លក្ខណៈពិសេស',
-    title: 'SAAT One Ultra',
-    description:
-      'ដំណោះស្រាយកម្រិតខ្ពស់សម្រាប់គេហដ្ឋាន និងកន្លែងតូចៗ ដែលចង់បានវដ្តបោកគក់ស្អាត ដំណើរការស្ងាត់ និងលទ្ធផលល្អឥតខ្ចោះ។',
-    learnMore: 'ស្វែងយល់បន្ថែម',
   },
 };
 
@@ -959,6 +964,7 @@ export default function Home() {
   const aboutTranslation = pickTranslationStrict(aboutSection, language);
   const aboutContentJson = (aboutTranslation?.contentJson ?? {}) as AboutContentJson;
   const aboutMediaUrl = useMediaUrl(aboutSection?.primaryMediaId);
+  const aboutEyebrow = aboutTranslation?.subtitle ?? defaultAboutByLanguage[language].eyebrow;
   const aboutTitle = aboutTranslation?.title ?? defaultAboutByLanguage[language].title;
   const aboutDescription =
     aboutTranslation?.description ?? defaultAboutByLanguage[language].description;
@@ -1131,7 +1137,7 @@ export default function Home() {
           </p>
         </Reveal>
 
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 flex flex-wrap justify-center gap-4">
           {benefitsItems.map((benefit, index) => {
             const icons = [
               <TrendingDown size={21} />,
@@ -1141,10 +1147,14 @@ export default function Home() {
             ];
 
             return (
-              <Reveal key={benefit.title} delay={index * 90}>
+              <Reveal
+                key={benefit.title}
+                delay={index * 90}
+                className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]"
+              >
                 <article className="h-full rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                    {icons[index]}
+                    {icons[index % icons.length]}
                   </div>
                   <h3 className="mt-4 text-lg font-semibold text-slate-950">{benefit.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-slate-600">{benefit.description}</p>
@@ -1221,9 +1231,13 @@ export default function Home() {
         id="services"
         className="scroll-mt-20 mx-auto max-w-7xl px-4 pb-8 pt-8 sm:px-6 sm:pt-10 lg:px-8"
       >
-        <div className="grid grid-cols-1 gap-4 rounded-[1.6rem] border border-slate-200 bg-white p-3 shadow-[0_16px_45px_rgba(15,23,42,0.05)] sm:p-4 md:grid-cols-2">
+        <div className="flex flex-wrap justify-center gap-4 rounded-[1.6rem] border border-slate-200 bg-white p-3 shadow-[0_16px_45px_rgba(15,23,42,0.05)] sm:p-4">
           {servicesItems.map((service, index) => (
-            <Reveal key={service.title} delay={index * 100}>
+            <Reveal
+              key={service.title}
+              delay={index * 100}
+              className="w-full md:w-[calc(50%-0.5rem)]"
+            >
               <article className="h-full rounded-[1.3rem] border border-slate-200 bg-white p-5 transition duration-300 hover:-translate-y-1 hover:shadow-lg">
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
                   {index === 0 ? <Warehouse size={20} /> : <Waves size={20} />}
@@ -1274,9 +1288,13 @@ export default function Home() {
           </p>
         </Reveal>
 
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 flex flex-wrap justify-center gap-4">
           {howItWorksItems.map((step, index) => (
-            <Reveal key={step.title} delay={index * 90}>
+            <Reveal
+              key={step.title}
+              delay={index * 90}
+              className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]"
+            >
               <article className="relative h-full rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
                 <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-700 text-sm font-bold text-white">
                   {String(index + 1).padStart(2, '0')}
@@ -1295,81 +1313,58 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-8 sm:px-6 lg:grid-cols-[0.95fr_1fr] lg:px-8 lg:py-12">
-        <Reveal className="relative overflow-hidden rounded-[1.5rem] border border-slate-200 bg-[linear-gradient(160deg,#eff6ff_0%,#ffffff_52%,#dbeafe_100%)] p-5 shadow-[0_14px_40px_rgba(15,23,42,0.07)]">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.12),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.14),transparent_30%)]" />
+      <section className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-6 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-10">
+        <Reveal className="relative mx-auto w-[85%] self-center sm:w-[75%] lg:w-[80%]">
+          <div className="absolute -left-10 -top-10 -z-10 h-56 w-56 rounded-full bg-blue-100/70 blur-2xl" />
+          <div className="absolute -bottom-8 -right-6 -z-10 h-40 w-40 rounded-full bg-cyan-100/70 blur-2xl" />
 
-          <div className="group relative mx-auto w-fit">
-            <div className="relative aspect-[3/4] w-52 overflow-hidden rounded-[1.4rem] shadow-[0_24px_50px_rgba(15,23,42,0.2)] transition-transform duration-500 group-hover:scale-[1.02] sm:w-64 md:w-72">
-              <img
-                src={aboutImage}
-                alt="About SAAT Wash"
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-              />
-            </div>
-
-            <div
-              className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-white/70 bg-white/95 px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-md backdrop-blur"
-              style={{ animation: 'bob 4s ease-in-out infinite' }}
-            >
-              <Sparkles size={13} />
-              {aboutSpotlightLabels[language].iotEnabled}
-            </div>
-          </div>
-
-          <div className="relative mt-6 rounded-[1.2rem] border border-white/80 bg-white/90 p-4 shadow-sm backdrop-blur">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.24em] text-blue-700">
-              {aboutSpotlightLabels[language].eyebrow}
-            </p>
-            <h3 className="mt-1.5 text-lg font-semibold text-slate-950 sm:text-xl">
-              {aboutSpotlightLabels[language].title}
-            </h3>
-            <p className="mt-1.5 max-w-sm text-sm leading-6 text-slate-600 sm:text-base">
-              {aboutSpotlightLabels[language].description}
-            </p>
-            <Link
-              to="/marketplace"
-              className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-blue-700 shadow-sm ring-1 ring-blue-100"
-            >
-              {aboutSpotlightLabels[language].learnMore}
-              <ArrowRight size={13} />
-            </Link>
-          </div>
+          <img
+            src={aboutImage}
+            alt="About SAAT Wash"
+            loading="lazy"
+            className="aspect-[4/3] max-h-[280px] w-full rounded-[1.5rem] object-cover shadow-[0_20px_40px_rgba(15,23,42,0.16)] sm:max-h-[320px] lg:max-h-[360px]"
+          />
         </Reveal>
 
-        <Reveal
-          delay={120}
-          className="space-y-3 rounded-[1.5rem] border border-slate-200 bg-white p-5 text-center shadow-[0_14px_40px_rgba(15,23,42,0.05)] sm:p-6"
-        >
-          <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl">
+        <Reveal delay={120} className="mt-6 flex flex-col justify-center lg:mt-0">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-blue-700">
+            <span className="h-2 w-2 rounded-full bg-blue-600" />
+            {aboutEyebrow}
+          </div>
+
+          <h2 className="font-display mt-2.5 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
             {aboutTitle}
           </h2>
-          <p className="text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+          <p className="mt-2 max-w-lg text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
             {aboutDescription}
           </p>
 
-          <div className="grid grid-cols-1 gap-3 pt-4 sm:grid-cols-2">
-            <div className="rounded-[1.2rem] bg-blue-700 p-4 text-white transition hover:-translate-y-1">
-              <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600">
-                <Heart size={20} />
-              </div>
-              <h3 className="text-lg font-semibold sm:text-xl">{aboutFeatures[0].title}</h3>
-              <p className="mt-2 text-sm leading-6 text-blue-100">{aboutFeatures[0].description}</p>
-            </div>
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {aboutFeatures.map((feature, index) => {
+              const icons = [<Heart size={18} />, <Zap size={18} />, <Wifi size={18} />];
 
-            <div className="rounded-[1.2rem] bg-slate-200 p-4 transition hover:-translate-y-1">
-              <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-300 text-slate-600">
-                <Zap size={20} />
-              </div>
-              <h3 className="text-lg font-semibold text-slate-900 sm:text-xl">
-                {aboutFeatures[1].title}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-slate-700">
-                {aboutFeatures[1].description}
-              </p>
-            </div>
+              return (
+                <div
+                  key={feature.title}
+                  className="rounded-xl border border-slate-200 bg-white p-3 transition hover:-translate-y-1 hover:shadow-md"
+                >
+                  <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                    {icons[index % icons.length]}
+                  </div>
+                  <h3 className="text-sm font-semibold text-slate-950">{feature.title}</h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">{feature.description}</p>
+                </div>
+              );
+            })}
           </div>
+
+          <Link
+            to="/about"
+            className="mt-4 inline-flex w-fit items-center gap-1.5 self-start rounded-full bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-blue-800"
+          >
+            {defaultAboutByLanguage[language].ctaLabel}
+            <ArrowRight size={15} />
+          </Link>
         </Reveal>
       </section>
 

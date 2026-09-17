@@ -60,3 +60,18 @@ export interface CtaContentJson {
   secondaryButtonText?: string;
   secondaryButtonUrl?: string;
 }
+
+/** As returned by GET /public/site-settings. */
+export interface PublicSiteSettings {
+  project: string;
+  brandName: string;
+  maintenanceMode: boolean;
+  logoMedia: PublicMedia | null;
+  faviconMedia: PublicMedia | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  addressText: string | null;
+  socialLinks: Record<string, unknown>;
+  defaultLanguage: string;
+  footerText: string | null;
+}

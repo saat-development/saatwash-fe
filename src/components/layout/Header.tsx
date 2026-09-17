@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Globe, Menu, Search, X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { resolveMediaUrl } from '@/api/publicAxios';
 const navLabels = {
   en: {
     home: 'Home',
@@ -29,6 +31,9 @@ export default function Header() {
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const { language, setLanguage } = useLanguage();
+  const { data: siteSettings } = useSiteSettings();
+  const logoUrl = resolveMediaUrl(siteSettings?.logoMedia?.url) ?? '/logo.png';
+  const brandName = siteSettings?.brandName ?? 'SAAT Wash';
   const navItems = [
     { label: navLabels[language].home, href: '/' },
     { label: navLabels[language].marketplace, href: '/marketplace' },
@@ -104,9 +109,9 @@ export default function Header() {
 
         {/* Logo */}
         <div className="flex min-w-0 items-center gap-2">
-          <img src="/logo.png" alt="SAAT Wash" className="h-8 w-8 shrink-0" />
+          <img src={logoUrl} alt={brandName} className="h-8 w-8 shrink-0" />
 
-          <span className="truncate text-lg font-bold leading-none text-blue-900">SAAT Wash</span>
+          <span className="truncate text-lg font-bold leading-none text-blue-900">{brandName}</span>
         </div>
 
         {/* Navigation */}
@@ -189,9 +194,9 @@ export default function Header() {
           >
             <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-4">
               <div className="flex min-w-0 items-center gap-2">
-                <img src="/logo.png" alt="SAAT Wash" className="h-8 w-8 shrink-0" />
+                <img src={logoUrl} alt={brandName} className="h-8 w-8 shrink-0" />
                 <span className="truncate text-lg font-bold leading-none text-blue-900">
-                  SAAT Wash
+                  {brandName}
                 </span>
               </div>
 

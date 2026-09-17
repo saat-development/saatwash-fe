@@ -28,3 +28,13 @@ publicApi.interceptors.request.use((config) => {
 });
 
 export default publicApi;
+
+/** Root API host (no path suffix) — use to resolve relative media URLs returned by the API (e.g. "/public/media/:id/file") into absolute ones. */
+export { rootBaseUrl };
+
+/** Resolves a media URL returned by the API into an absolute URL usable in `src`/`href`. Already-absolute URLs pass through unchanged. */
+export function resolveMediaUrl(url: string | null | undefined): string | undefined {
+  if (!url) return undefined;
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${rootBaseUrl ?? ''}${url}`;
+}

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchPublicMedia } from '@/api/publicMedia';
+import { resolveMediaUrl } from '@/api/publicAxios';
 
 /** Resolves a CMS section's primaryMediaId to its public URL. Returns undefined while loading, missing, or absent. */
 export function useMediaUrl(mediaId: string | null | undefined): string | undefined {
@@ -10,5 +11,5 @@ export function useMediaUrl(mediaId: string | null | undefined): string | undefi
     staleTime: 60_000,
   });
 
-  return data?.url;
+  return resolveMediaUrl(data?.url);
 }

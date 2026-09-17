@@ -168,12 +168,14 @@ export default function About() {
       </section>
 
       <section className="py-24 bg-white">
-        <div className="max-w-5xl mx-auto px-6 text-center">
-          <h2 className="text-4xl font-bold text-slate-950 mb-8">{whoWeAreTitle}</h2>
-          <p className="text-slate-600 leading-8 text-lg">{whoWeAreDescription}</p>
+        <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-5xl">
+            <h2 className="text-4xl font-bold text-slate-950 mb-8">{whoWeAreTitle}</h2>
+            <p className="text-slate-600 leading-8 text-lg">{whoWeAreDescription}</p>
+          </div>
         </div>
 
-        <div className="max-w-6xl mx-auto mt-16 px-6 grid md:grid-cols-2 gap-8">
+        <div className="mx-auto mt-16 grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-2 lg:px-8">
           <div className="rounded-2xl shadow-md p-8 border border-slate-200 hover:shadow-lg transition-shadow">
             <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center mb-6 text-blue-700">
               <Zap size={24} />
@@ -195,7 +197,7 @@ export default function About() {
       </section>
 
       <section className="bg-slate-50 py-24">
-        <div className="mx-auto max-w-6xl px-6">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto mb-14 max-w-2xl text-center">
             <h2 className="mb-4 text-4xl font-bold text-slate-900">{whyChooseTitle}</h2>
             <p className="text-lg leading-8 text-slate-600">{whyChooseDescription}</p>
