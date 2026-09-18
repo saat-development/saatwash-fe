@@ -847,9 +847,13 @@ function PopularCarousel({ popularProducts }: { popularProducts: Product[] }) {
 
                   {/* Content */}
                   <div className="flex flex-1 flex-col p-4 sm:p-5">
-                    <h3 className="flex-1 text-base font-semibold text-slate-950 sm:text-lg">
+                    <h3 className="text-base font-semibold text-slate-950 sm:text-lg">
                       {product.name}
                     </h3>
+
+                    <p className="mt-1 flex-1 text-sm text-slate-500 line-clamp-2">
+                      {product.description || ' '}
+                    </p>
 
                     {/* Price */}
                     <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
