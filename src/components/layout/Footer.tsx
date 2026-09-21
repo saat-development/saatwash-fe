@@ -3,14 +3,81 @@ import { FaFacebook, FaLinkedin } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { resolveMediaUrl } from '@/api/publicAxios';
+import { useLanguage } from '@/context/LanguageContext';
+
+// Site Settings' `footerText` (from the admin CMS) has no per-language
+// field — it's a single global string, so it can't be trusted to match
+// whatever language the visitor has selected. The footer's translatable
+// copy is kept here instead, bilingual, so switching languages always
+// renders correctly regardless of what single-language text an admin
+// may have saved in footerText.
+const footerLabels = {
+  en: {
+    description:
+      'Smart washing machine solutions for homes and businesses, providing reliable service and modern hygiene technology.',
+    quickLinks: 'Quick Links',
+    privacyPolicy: 'Privacy Policy',
+    termsOfService: 'Terms of Service',
+    faq: 'FAQ',
+    company: 'Company',
+    aboutUs: 'About Us',
+    services: 'Services',
+    contactUs: 'Contact Us',
+    rightsReserved: 'All rights reserved.',
+  },
+  km: {
+    description:
+      'ដំណោះស្រាយម៉ាស៊ីនបោកគក់ឆ្លាតវៃសម្រាប់ផ្ទះ និងអាជីវកម្ម ដែលផ្តល់សេវាកម្មគួរឱ្យទុកចិត្ត និងបច្ចេកវិទ្យាអនាម័យទំនើប។',
+    quickLinks: 'តំណភ្ជាប់រហ័ស',
+    privacyPolicy: 'គោលការណ៍ភាពឯកជន',
+    termsOfService: 'លក្ខខណ្ឌប្រើប្រាស់',
+    faq: 'សំណួរញឹកញាប់',
+    company: 'ក្រុមហ៊ុន',
+    aboutUs: 'អំពីយើង',
+    services: 'សេវាកម្ម',
+    contactUs: 'ទាក់ទងមកយើង',
+    rightsReserved: 'រក្សាសិទ្ធិគ្រប់យ៉ាង។',
+  },
+};
+
+const defaultSocialLinks = {
+  facebook: 'https://www.facebook.com/saatsdg?_rdc=1&_rdr',
+  linkedin: 'https://www.linkedin.com/company/saatcenter/',
+};
+
+/** Reads a social link the admin configured in Site Settings, checking a few likely key spellings since socialLinks is free-form. */
+function pickSocialLink(
+  socialLinks: Record<string, unknown> | undefined,
+  keys: string[],
+): string | undefined {
+  if (!socialLinks) return undefined;
+
+  for (const key of keys) {
+    const value = socialLinks[key];
+    if (typeof value === 'string' && value.trim().length > 0) {
+      return value;
+    }
+  }
+
+  return undefined;
+}
 
 export default function Footer() {
+  const { language } = useLanguage();
+  const labels = footerLabels[language];
   const { data: siteSettings } = useSiteSettings();
   const logoUrl = resolveMediaUrl(siteSettings?.logoMedia?.url) ?? '/logo.png';
   const brandName = siteSettings?.brandName ?? 'SAAT Wash';
   const contactEmail = siteSettings?.contactEmail ?? 'contact@saatwash.com';
   const contactPhone = siteSettings?.contactPhone ?? '+855 12 345 678';
   const addressText = siteSettings?.addressText ?? 'Phnom Penh, Cambodia';
+  const footerText = labels.description;
+  const facebookUrl =
+    pickSocialLink(siteSettings?.socialLinks, ['facebook', 'Facebook']) ??
+    defaultSocialLinks.facebook;
+  const linkedinUrl =
+    pickSocialLink(siteSettings?.socialLinks, ['linkedin', 'LinkedIn']) ??
+    defaultSocialLinks.linkedin;
 
   return (
     <footer className="border-t border-slate-200 bg-blue-50">
@@ -24,14 +91,11 @@ export default function Footer() {
               <span className="text-xl font-bold text-blue-900">{brandName}</span>
             </div>
 
-            <p className="mb-6 text-base leading-7 text-slate-700">
-              Smart washing machine solutions for homes and businesses, providing reliable service
-              and modern hygiene technology.
-            </p>
+            <p className="mb-6 text-base leading-7 text-slate-700">{footerText}</p>
 
             <div className="flex gap-3">
               <a
-                href="https://www.facebook.com/saatsdg?_rdc=1&_rdr"
+                href={facebookUrl}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Facebook"
@@ -41,7 +105,7 @@ export default function Footer() {
               </a>
 
               <a
-                href="https://www.linkedin.com/company/saatcenter/"
+                href={linkedinUrl}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="LinkedIn"
@@ -54,24 +118,24 @@ export default function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h3 className="mb-4 text-xl font-semibold text-blue-900">Quick Links</h3>
+            <h3 className="mb-4 text-xl font-semibold text-blue-900">{labels.quickLinks}</h3>
 
             <ul className="space-y-3 text-base text-slate-700">
               <li>
                 <Link to="/privacy-policy" className="hover:text-blue-700">
-                  Privacy Policy
+                  {labels.privacyPolicy}
                 </Link>
               </li>
 
               <li>
                 <Link to="/terms-of-service" className="hover:text-blue-700">
-                  Terms of Service
+                  {labels.termsOfService}
                 </Link>
               </li>
 
               <li>
                 <Link to="/#faq" className="hover:text-blue-700">
-                  FAQ
+                  {labels.faq}
                 </Link>
               </li>
             </ul>
@@ -79,24 +143,24 @@ export default function Footer() {
 
           {/* Company */}
           <div>
-            <h3 className="mb-4 text-xl font-semibold text-blue-900">Company</h3>
+            <h3 className="mb-4 text-xl font-semibold text-blue-900">{labels.company}</h3>
 
             <ul className="space-y-3 text-base text-slate-700">
               <li>
                 <Link to="/about" className="hover:text-blue-700">
-                  About Us
+                  {labels.aboutUs}
                 </Link>
               </li>
 
               <li>
                 <Link to="/#services" className="hover:text-blue-700">
-                  Services
+                  {labels.services}
                 </Link>
               </li>
 
               <li>
                 <Link to="/contact" className="hover:text-blue-700">
-                  Contact Us
+                  {labels.contactUs}
                 </Link>
               </li>
             </ul>
@@ -104,7 +168,7 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <h3 className="mb-4 text-xl font-semibold text-blue-900">Contact Us</h3>
+            <h3 className="mb-4 text-xl font-semibold text-blue-900">{labels.contactUs}</h3>
 
             <div className="space-y-4 text-base text-slate-700">
               <div className="flex items-start gap-3">
@@ -127,7 +191,7 @@ export default function Footer() {
 
         {/* Bottom Copyright */}
         <div className="mt-10 border-t border-slate-300 pt-6 text-center text-base text-slate-600">
-          © {new Date().getFullYear()} {brandName}. All rights reserved.
+          © {new Date().getFullYear()} {brandName}. {labels.rightsReserved}
         </div>
       </div>
     </footer>

@@ -107,7 +107,7 @@ export default function OrderModal({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-8 backdrop-blur-sm">
       <div
-        className={`relative w-full overflow-hidden rounded-3xl bg-white shadow-2xl ${
+        className={`relative max-h-[95vh] w-full overflow-y-auto rounded-3xl bg-white shadow-2xl ${
           invoice ? 'max-w-lg' : 'max-w-4xl p-8 sm:p-10'
         }`}
       >
@@ -123,22 +123,22 @@ export default function OrderModal({
 
         {invoice ? (
           <div>
-            <div className="relative overflow-hidden bg-[linear-gradient(180deg,#f0f5ff_0%,#ffffff_100%)] px-8 pb-6 pt-12 text-center">
-              <div className="relative mx-auto flex h-24 w-24 animate-[pop-in_0.5s_cubic-bezier(0.34,1.56,0.64,1)] items-center justify-center rounded-full bg-[linear-gradient(135deg,#2563eb_0%,#0f3f9f_100%)] shadow-[0_12px_28px_rgba(15,63,159,0.35)] ring-8 ring-[#eaf0ff]">
-                <Check size={42} className="stroke-[3] text-white" />
+            <div className="relative overflow-hidden bg-[linear-gradient(180deg,#f0f5ff_0%,#ffffff_100%)] px-8 pb-4 pt-8 text-center">
+              <div className="relative mx-auto flex h-16 w-16 animate-[pop-in_0.5s_cubic-bezier(0.34,1.56,0.64,1)] items-center justify-center rounded-full bg-[linear-gradient(135deg,#2563eb_0%,#0f3f9f_100%)] shadow-[0_12px_28px_rgba(15,63,159,0.35)] ring-4 ring-[#eaf0ff]">
+                <Check size={28} className="stroke-[3] text-white" />
               </div>
-              <h2 className="relative mt-6 text-2xl font-extrabold tracking-tight text-slate-900">
+              <h2 className="relative mt-3 text-xl font-extrabold tracking-tight text-slate-900">
                 Thank You For Your Order!
               </h2>
-              <p className="relative mt-2 inline-block rounded-full bg-[#eaf0ff] px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[#0f3f9f]">
+              <p className="relative mt-1.5 inline-block rounded-full bg-[#eaf0ff] px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[#0f3f9f]">
                 Order #{invoice.orderId.slice(0, 8).toUpperCase()}
               </p>
             </div>
 
-            <div className="rounded-t-[28px] bg-white px-7 pb-8 pt-2 sm:px-8">
-              <div className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3.5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#eaf0ff] text-[#0f3f9f] shadow-sm">
-                  <User size={19} />
+            <div className="rounded-t-[28px] bg-white px-7 pb-6 pt-2 sm:px-8">
+              <div className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eaf0ff] text-[#0f3f9f] shadow-sm">
+                  <User size={17} />
                 </span>
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold text-slate-800">
@@ -151,15 +151,15 @@ export default function OrderModal({
                 </div>
               </div>
 
-              <div className="mt-5 rounded-2xl border border-slate-200 p-5">
-                <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
+              <div className="mt-4 rounded-2xl border border-slate-200 p-4">
+                <div className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
                   <Receipt size={15} />
                   Order Summary
                 </div>
 
                 <div className="divide-y divide-dashed divide-slate-200">
                   {invoice.items.map((item, index) => (
-                    <div key={index} className="flex items-center justify-between py-3">
+                    <div key={index} className="flex items-center justify-between py-2.5">
                       <div>
                         <p className="text-base font-medium text-slate-800">{productName}</p>
                         <p className="mt-0.5 text-sm text-slate-500">
@@ -173,7 +173,7 @@ export default function OrderModal({
                   ))}
                 </div>
 
-                <div className="mt-3 flex items-center justify-between border-t border-dashed border-slate-200 pt-4">
+                <div className="mt-2.5 flex items-center justify-between border-t border-dashed border-slate-200 pt-3">
                   <span className="text-base font-semibold text-slate-500">Total</span>
                   <span className="text-2xl font-extrabold text-[#0f3f9f]">
                     {invoice.total.toFixed(2)} {invoice.currency}
@@ -181,14 +181,14 @@ export default function OrderModal({
                 </div>
               </div>
 
-              <p className="mt-5 text-center text-sm text-slate-400">
+              <p className="mt-3 text-center text-xs text-slate-400">
                 Our team will contact you shortly to confirm delivery.
               </p>
 
               <button
                 type="button"
                 onClick={handleDone}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0f3f9f] px-5 py-4 text-base font-semibold text-white shadow-[0_14px_28px_rgba(15,63,159,0.22)] transition duration-150 hover:bg-[#0c3382] hover:shadow-[0_18px_32px_rgba(15,63,159,0.3)] active:scale-[0.98]"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0f3f9f] px-5 py-3.5 text-base font-semibold text-white shadow-[0_14px_28px_rgba(15,63,159,0.22)] transition duration-150 hover:bg-[#0c3382] hover:shadow-[0_18px_32px_rgba(15,63,159,0.3)] active:scale-[0.98]"
               >
                 <Home size={18} />
                 Done

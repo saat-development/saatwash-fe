@@ -827,9 +827,9 @@ function PopularCarousel({ popularProducts }: { popularProducts: Product[] }) {
               data-card
               aria-hidden={isClone}
               {...(isClone ? ({ inert: '' } as unknown as Record<string, string>) : {})}
-              className="w-[220px] shrink-0 sm:w-[280px] lg:w-[300px]"
+              className="flex w-[220px] shrink-0 sm:w-[280px] lg:w-[300px]"
             >
-              <Reveal delay={(index % popularProducts.length) * 60}>
+              <Reveal delay={(index % popularProducts.length) * 60} className="flex w-full">
                 <article className="group flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1.5 hover:shadow-xl">
                   {/* Image */}
                   <div className="relative flex h-44 items-center justify-center overflow-hidden bg-[linear-gradient(180deg,#eff6ff_0%,#dbeafe_100%)] p-4 sm:h-56 sm:p-6 lg:h-64">
@@ -1481,10 +1481,7 @@ export default function Home() {
   });
 
   return (
-    <div
-      className="overflow-x-hidden bg-[linear-gradient(180deg,#f8fbff_0%,#f6f8fd_42%,#eef4ff_100%)] text-slate-900"
-      style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-    >
+    <div className="overflow-x-hidden bg-[linear-gradient(180deg,#f8fbff_0%,#f6f8fd_42%,#eef4ff_100%)] text-slate-900">
       <style>{`
         @keyframes drift {
           0%   { transform: translateY(0) scale(1); opacity: 0; }

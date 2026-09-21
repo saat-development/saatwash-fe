@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Globe, Menu, Search, X } from 'lucide-react';
+import { Check, ChevronDown, Globe, Menu, Search, X } from 'lucide-react';
+import type { Language } from '@/context/LanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { resolveMediaUrl } from '@/api/publicAxios';
@@ -23,13 +24,20 @@ const navLabels = {
   },
 };
 
+const languageOptions: { value: Language; label: string }[] = [
+  { value: 'en', label: 'English' },
+  { value: 'km', label: 'Khmer' },
+];
+
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
   const [search, setSearch] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const languageMenuRef = useRef<HTMLDivElement>(null);
   const { language, setLanguage } = useLanguage();
   const { data: siteSettings } = useSiteSettings();
   const logoUrl = resolveMediaUrl(siteSettings?.logoMedia?.url) ?? '/logo.png';
@@ -59,6 +67,26 @@ export default function Header() {
     const query = search.trim();
     navigate(query ? `/marketplace?search=${encodeURIComponent(query)}` : '/marketplace');
   };
+
+  useEffect(() => {
+    if (!languageMenuOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!languageMenuRef.current?.contains(event.target as Node)) {
+        setLanguageMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLanguageMenuOpen(false);
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [languageMenuOpen]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -157,17 +185,57 @@ export default function Header() {
           </button>
         </form>
         {/* Language Selector */}
-        <div className="hidden items-center lg:flex">
+        <div ref={languageMenuRef} className="relative hidden items-center lg:flex">
           <button
             type="button"
-            onClick={() => setLanguage(language === 'en' ? 'km' : 'en')}
-            className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-[#0f2f6d]"
+            onClick={() => setLanguageMenuOpen((open) => !open)}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold transition ${
+              languageMenuOpen
+                ? 'border-[#0f2f6d] bg-[#eef4ff] text-[#0f2f6d]'
+                : 'border-slate-300 bg-white text-slate-700 hover:border-blue-300 hover:text-[#0f2f6d]'
+            }`}
             aria-label="Change language"
+            aria-expanded={languageMenuOpen}
+            aria-haspopup="listbox"
           >
             <Globe size={16} />
-
             <span>{language === 'en' ? 'EN' : 'ខ្មែរ'}</span>
+            <ChevronDown
+              size={14}
+              className={`transition-transform ${languageMenuOpen ? 'rotate-180' : ''}`}
+            />
           </button>
+
+          {languageMenuOpen && (
+            <div
+              role="listbox"
+              className="absolute right-0 top-[calc(100%+0.5rem)] z-10 w-36 overflow-hidden rounded-2xl border border-blue-100 bg-white p-1.5 shadow-[0_16px_35px_rgba(15,47,109,0.14)]"
+            >
+              {languageOptions.map((option) => {
+                const isSelected = option.value === language;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      setLanguage(option.value);
+                      setLanguageMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition ${
+                      isSelected
+                        ? 'bg-[#eef4ff] text-[#0f2f6d]'
+                        : 'text-slate-700 hover:bg-slate-50 hover:text-[#0f2f6d]'
+                    }`}
+                  >
+                    {option.label}
+                    {isSelected && <Check size={15} className="text-[#0f2f6d]" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -229,15 +297,32 @@ export default function Header() {
             </nav>
 
             <div className="border-t border-slate-200 px-4 py-4">
-              <button
-                type="button"
-                onClick={() => setLanguage(language === 'en' ? 'km' : 'en')}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-[#0f2f6d]"
-                aria-label="Change language"
-              >
-                <Globe size={16} />
-                <span>{language === 'en' ? 'EN' : 'ខ្មែរ'}</span>
-              </button>
+              <p className="mb-2 flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                <Globe size={13} />
+                Language
+              </p>
+              <div className="flex flex-col gap-1" role="listbox">
+                {languageOptions.map((option) => {
+                  const isSelected = option.value === language;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => setLanguage(option.value)}
+                      className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm font-medium transition ${
+                        isSelected
+                          ? 'border-[#0f2f6d] bg-[#eef4ff] text-[#0f2f6d]'
+                          : 'border-slate-200 text-slate-700 hover:border-blue-300 hover:text-[#0f2f6d]'
+                      }`}
+                    >
+                      {option.label}
+                      {isSelected && <Check size={15} className="text-[#0f2f6d]" />}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </>,
