@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react';
 import { Sparkles, Zap, Eye, Check, Leaf } from 'lucide-react';
 
 import { usePublicContent } from '@/hooks/usePublicContent';
@@ -122,136 +123,172 @@ export default function About() {
     defaultEcoItems,
   );
 
-  return (
-    <>
-      <section className="bg-slate-50 text-slate-900">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:px-8 lg:py-20">
-          <div className="max-w-xl">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.28em] text-emerald-700">
-              <Sparkles size={12} /> {heroBadge}
-            </div>
-
-            <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-slate-950 sm:text-5xl lg:text-5xl">
-              {heroTitle}
-            </h1>
-
-            <p className="mt-5 text-base leading-8 text-slate-600 sm:text-lg">{heroDescription}</p>
-
-            <div className="mt-8 grid gap-3 sm:max-w-md">
-              {heroHighlights.map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
-                >
-                  <p className="text-sm font-semibold uppercase tracking-[0.24em] text-slate-500">
-                    {item.title}
-                  </p>
-                  <p className="mt-3 text-base leading-7 text-slate-700">{item.description}</p>
-                </div>
-              ))}
-            </div>
+  // Each CMS-backed section, keyed by the sectionKey the admin reorders in
+  // "Reorder CMS Sections" — rendered below in displayOrder, not this fixed
+  // declaration order. "Who We Are" + Mission + Vision share one DOM
+  // wrapper/layout (Mission/Vision are a fixed left/right grid pair), so
+  // they're treated as a single reorderable unit keyed by 'about-who-we-are'
+  // rather than three independently-movable sections.
+  const heroSectionJsx = (
+    <section className="bg-slate-50 text-slate-900">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:px-8 lg:py-20">
+        <div className="max-w-xl">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.28em] text-emerald-700">
+            <Sparkles size={12} /> {heroBadge}
           </div>
 
-          <div className="relative">
-            <div className="absolute -left-4 top-12 hidden h-28 w-28 rounded-full bg-blue-200/40 blur-3xl lg:block" />
-            <div className="absolute -right-6 bottom-8 hidden h-32 w-32 rounded-full bg-cyan-200/40 blur-3xl lg:block" />
+          <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-slate-950 sm:text-5xl lg:text-5xl">
+            {heroTitle}
+          </h1>
 
-            <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white p-4 shadow-[0_28px_60px_rgba(15,23,42,0.16)]">
-              <img
-                src={heroImage}
-                alt="SAAT Wash equipment"
-                className="rounded-[1.6rem] w-full max-h-[520px] object-contain bg-slate-100"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
+          <p className="mt-5 text-base leading-8 text-slate-600 sm:text-lg">{heroDescription}</p>
 
-      <section className="py-24 bg-white">
-        <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-5xl">
-            <h2 className="text-4xl font-bold text-slate-950 mb-8">{whoWeAreTitle}</h2>
-            <p className="text-slate-600 leading-8 text-lg">{whoWeAreDescription}</p>
-          </div>
-        </div>
-
-        <div className="mx-auto mt-16 grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-2 lg:px-8">
-          <div className="rounded-2xl shadow-md p-8 border border-slate-200 hover:shadow-lg transition-shadow">
-            <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center mb-6 text-blue-700">
-              <Zap size={24} />
-            </div>
-
-            <h3 className="text-2xl font-semibold text-slate-900 mb-4">{missionTitle}</h3>
-            <p className="text-slate-600 leading-7">{missionDescription}</p>
-          </div>
-
-          <div className="rounded-2xl shadow-md p-8 border border-slate-200 hover:shadow-lg transition-shadow">
-            <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center mb-6 text-blue-700">
-              <Eye size={24} />
-            </div>
-
-            <h3 className="text-2xl font-semibold text-slate-900 mb-4">{visionTitle}</h3>
-            <p className="text-slate-600 leading-7">{visionDescription}</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-slate-50 py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto mb-14 max-w-2xl text-center">
-            <h2 className="mb-4 text-4xl font-bold text-slate-900">{whyChooseTitle}</h2>
-            <p className="text-lg leading-8 text-slate-600">{whyChooseDescription}</p>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {whyChooseItems.map((item) => (
+          <div className="mt-8 grid gap-3 sm:max-w-md">
+            {heroHighlights.map((item) => (
               <div
                 key={item.title}
-                className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-blue-200 hover:shadow-xl"
+                className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
               >
-                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 transition-colors group-hover:bg-blue-700">
-                  <Check className="text-blue-700 group-hover:text-white" size={22} />
-                </div>
-
-                <h3 className="mb-3 text-xl font-semibold text-slate-900">{item.title}</h3>
-                <p className="leading-7 text-slate-600">{item.description}</p>
+                <p className="text-sm font-semibold uppercase tracking-[0.24em] text-slate-500">
+                  {item.title}
+                </p>
+                <p className="mt-3 text-base leading-7 text-slate-700">{item.description}</p>
               </div>
             ))}
           </div>
         </div>
-      </section>
 
-      <section className="bg-slate-50">
-        <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-          <div className="rounded-[2rem] bg-[#0f3f9f] px-4 py-14 text-center text-white shadow-[0_24px_70px_rgba(15,63,159,0.25)] sm:px-6 lg:px-8">
-            <div className="mb-5 flex items-center justify-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100">
-                <Leaf size={18} className="text-green-600" />
-              </div>
+        <div className="relative">
+          <div className="absolute -left-4 top-12 hidden h-28 w-28 rounded-full bg-blue-200/40 blur-3xl lg:block" />
+          <div className="absolute -right-6 bottom-8 hidden h-32 w-32 rounded-full bg-cyan-200/40 blur-3xl lg:block" />
 
-              <h2 className="text-3xl font-semibold text-white sm:text-4xl">{ecoTitle}</h2>
-            </div>
-
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-white/75">
-              {ecoDescription}
-            </p>
-
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {ecoItems.map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-3xl border border-white/10 bg-white/10 p-5"
-                >
-                  <h3 className="text-lg font-semibold text-white text-center mb-2">
-                    {item.title}
-                  </h3>
-                  <p className="text-center text-white/80 leading-7 text-sm">{item.description}</p>
-                </div>
-              ))}
-            </div>
+          <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white p-4 shadow-[0_28px_60px_rgba(15,23,42,0.16)]">
+            <img
+              src={heroImage}
+              alt="SAAT Wash equipment"
+              className="rounded-[1.6rem] w-full max-h-[520px] object-contain bg-slate-100"
+            />
           </div>
         </div>
-      </section>
+      </div>
+    </section>
+  );
+
+  const overviewSectionJsx = (
+    <section className="py-24 bg-white">
+      <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-5xl">
+          <h2 className="text-4xl font-bold text-slate-950 mb-8">{whoWeAreTitle}</h2>
+          <p className="text-slate-600 leading-8 text-lg">{whoWeAreDescription}</p>
+        </div>
+      </div>
+
+      <div className="mx-auto mt-16 grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-2 lg:px-8">
+        <div className="rounded-2xl shadow-md p-8 border border-slate-200 hover:shadow-lg transition-shadow">
+          <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center mb-6 text-blue-700">
+            <Zap size={24} />
+          </div>
+
+          <h3 className="text-2xl font-semibold text-slate-900 mb-4">{missionTitle}</h3>
+          <p className="text-slate-600 leading-7">{missionDescription}</p>
+        </div>
+
+        <div className="rounded-2xl shadow-md p-8 border border-slate-200 hover:shadow-lg transition-shadow">
+          <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center mb-6 text-blue-700">
+            <Eye size={24} />
+          </div>
+
+          <h3 className="text-2xl font-semibold text-slate-900 mb-4">{visionTitle}</h3>
+          <p className="text-slate-600 leading-7">{visionDescription}</p>
+        </div>
+      </div>
+    </section>
+  );
+
+  const whyChooseSectionJsx = (
+    <section className="bg-slate-50 py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto mb-14 max-w-2xl text-center">
+          <h2 className="mb-4 text-4xl font-bold text-slate-900">{whyChooseTitle}</h2>
+          <p className="text-lg leading-8 text-slate-600">{whyChooseDescription}</p>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {whyChooseItems.map((item) => (
+            <div
+              key={item.title}
+              className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-blue-200 hover:shadow-xl"
+            >
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 transition-colors group-hover:bg-blue-700">
+                <Check className="text-blue-700 group-hover:text-white" size={22} />
+              </div>
+
+              <h3 className="mb-3 text-xl font-semibold text-slate-900">{item.title}</h3>
+              <p className="leading-7 text-slate-600">{item.description}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+
+  const ecoSectionJsx = (
+    <section className="bg-slate-50">
+      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="rounded-[2rem] bg-[#0f3f9f] px-4 py-14 text-center text-white shadow-[0_24px_70px_rgba(15,63,159,0.25)] sm:px-6 lg:px-8">
+          <div className="mb-5 flex items-center justify-center gap-2">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100">
+              <Leaf size={18} className="text-green-600" />
+            </div>
+
+            <h2 className="text-3xl font-semibold text-white sm:text-4xl">{ecoTitle}</h2>
+          </div>
+
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-white/75">
+            {ecoDescription}
+          </p>
+
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            {ecoItems.map((item) => (
+              <div key={item.title} className="rounded-3xl border border-white/10 bg-white/10 p-5">
+                <h3 className="text-lg font-semibold text-white text-center mb-2">{item.title}</h3>
+                <p className="text-center text-white/80 leading-7 text-sm">{item.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+
+  const aboutSectionRenderers: Record<string, ReactNode> = {
+    'about-hero': heroSectionJsx,
+    'about-who-we-are': overviewSectionJsx,
+    'about-why-choose': whyChooseSectionJsx,
+    'about-eco': ecoSectionJsx,
+  };
+
+  const fallbackAboutSectionOrder = [
+    'about-hero',
+    'about-who-we-are',
+    'about-why-choose',
+    'about-eco',
+  ];
+  const orderedAboutSectionKeys = [...fallbackAboutSectionOrder].sort((keyA, keyB) => {
+    const orderA = sectionsByKey.get(keyA)?.displayOrder;
+    const orderB = sectionsByKey.get(keyB)?.displayOrder;
+
+    if (orderA == null && orderB == null) return 0;
+    if (orderA == null) return 1;
+    if (orderB == null) return -1;
+    return orderA - orderB;
+  });
+
+  return (
+    <>
+      {orderedAboutSectionKeys.map((key) => (
+        <Fragment key={key}>{aboutSectionRenderers[key]}</Fragment>
+      ))}
     </>
   );
 }

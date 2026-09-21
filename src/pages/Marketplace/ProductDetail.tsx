@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { useProductDetail } from '@/hooks/useProductDetail';
+import { useAnalytics } from '@/hooks/useAnalytics';
 import OrderModal from '@/components/marketplace/OrderModal';
 import type { ProductVariant } from '@/types/product';
 
@@ -29,6 +30,7 @@ const ProductDetail = () => {
   const navigate = useNavigate();
   const { data: product, isLoading, isError, error } = useProductDetail(id);
   const isNotFound = isAxiosError(error) && error.response?.status === 404;
+  const { track } = useAnalytics();
   const [quantity, setQuantity] = useState(1);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
@@ -42,6 +44,12 @@ const ProductDetail = () => {
   useEffect(() => {
     setSelectedVariant(product ? pickDefaultVariant(product.variants) : null);
   }, [product]);
+
+  useEffect(() => {
+    if (!product) return;
+    track('PRODUCT_VIEW', { metadata: { productId: product.id, productName: product.name } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id]);
 
   if (isLoading) {
     return (
@@ -119,6 +127,7 @@ const ProductDetail = () => {
 
   const handleShopNow = () => {
     if (!canOrder) return;
+    track('CTA_CLICK', { metadata: { label: 'Shop Now', productId: product?.id } });
     setIsOrderModalOpen(true);
   };
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,6 +22,7 @@ import { homeData } from '../../lib/mock/home';
 import { useCatalog } from '@/hooks/useCatalog';
 import { usePublicContent } from '@/hooks/usePublicContent';
 import { useMediaUrl } from '@/hooks/useMediaUrl';
+import { resolveMediaUrl } from '@/api/publicAxios';
 import {
   pickTranslationStrict,
   indexHomeSections,
@@ -925,10 +926,13 @@ export default function Home() {
   const heroSecondaryButton =
     heroContentJson.secondaryButtonText ?? defaultHeroButtons[language].secondary;
   const heroSecondaryButtonUrl = heroContentJson.secondaryButtonUrl ?? '/about';
-  const heroImages = pickStringArray(
-    heroContentJson.images,
-    heroMediaUrl ? [heroMediaUrl] : homeData.hero.images,
-  );
+  const rawHeroImages = pickStringArray(heroContentJson.images, []);
+  const heroImages =
+    rawHeroImages.length > 0
+      ? rawHeroImages.map((src) => resolveMediaUrl(src) ?? src)
+      : heroMediaUrl
+        ? [heroMediaUrl]
+        : homeData.hero.images;
 
   // Benefits / Services / How it works — all render as card grids
   const benefitsTranslation = pickTranslationStrict(sectionsByKey.get('home-benefits'), language);
@@ -1021,154 +1025,115 @@ export default function Home() {
     }
   }, [location]);
 
-  return (
-    <div
-      className="overflow-x-hidden bg-[linear-gradient(180deg,#f8fbff_0%,#f6f8fd_42%,#eef4ff_100%)] text-slate-900"
-      style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+  // Each CMS-backed section's JSX, keyed by the sectionKey the admin
+  // reorders in "Reorder CMS Sections" — rendered below in displayOrder,
+  // not in this fixed declaration order, so admin reordering actually
+  // changes the page's layout instead of being silently ignored.
+  const heroSectionJsx = (
+    <section className="relative mx-auto grid max-w-7xl gap-8 overflow-hidden px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-16">
+      <div className="max-w-xl">
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-blue-700">
+          <Sparkles size={12} />
+          {heroWidgetLabels[language].eyebrow}
+        </div>
+
+        <h1 className="font-display max-w-lg whitespace-pre-line text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-slate-950 sm:text-4xl sm:leading-[1.05] md:text-5xl lg:text-6xl">
+          {heroTitle.split(/\n|\|/).map((line, i) => (
+            <span
+              key={i}
+              className={
+                i === 1
+                  ? 'bg-gradient-to-r from-blue-700 to-sky-500 bg-clip-text text-transparent'
+                  : ''
+              }
+            >
+              {line}
+              {i === 0 && <br />}
+            </span>
+          ))}
+        </h1>
+
+        <p className="mt-4 max-w-lg text-sm leading-6 text-slate-600 sm:text-base sm:leading-7 lg:text-lg">
+          {heroDescription}
+        </p>
+
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link
+            to={heroPrimaryButtonUrl}
+            className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_35px_rgba(15,47,109,0.20)] transition hover:-translate-y-0.5 hover:bg-blue-800"
+          >
+            <span className="absolute inset-0 -translate-x-full bg-white/20 transition-transform duration-500 group-hover:translate-x-0" />
+            <span className="relative">{heroPrimaryButton}</span>
+            <ArrowRight
+              size={16}
+              className="relative transition-transform group-hover:translate-x-1"
+            />
+          </Link>
+
+          <Link
+            to={heroSecondaryButtonUrl}
+            className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-800"
+          >
+            {heroSecondaryButton}
+          </Link>
+        </div>
+      </div>
+
+      <HeroVisual images={heroImages} language={language} />
+    </section>
+  );
+
+  const benefitsSectionJsx = (
+    <section
+      id="benefits"
+      className="scroll-mt-20 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
     >
-      <style>{`
-        @keyframes drift {
-          0%   { transform: translateY(0) scale(1); opacity: 0; }
-          10%  { opacity: 0.7; }
-          90%  { opacity: 0.4; }
-          100% { transform: translateY(-220px) scale(1.15); opacity: 0; }
-        }
-        @keyframes spin-slow {
-          to { transform: rotate(360deg); }
-        }
-        @keyframes spin-slow-reverse {
-          to { transform: rotate(-360deg); }
-        }
-        @keyframes float-y {
-          0%, 100% { transform: translateY(0); }
-          50%      { transform: translateY(-8px); }
-        }
-        @keyframes sweep {
-          0%   { transform: translateX(-20%); opacity: 0; }
-          15%  { opacity: 0.9; }
-          55%  { opacity: 0; }
-          100% { transform: translateX(320%); opacity: 0; }
-        }
-        @keyframes bob {
-          0%, 100% { transform: translateY(0) rotate(-2deg); }
-          50%      { transform: translateY(-6px) rotate(2deg); }
-        }
-        .font-display { font-family: 'Fraunces', serif; }
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
+      <Reveal className="text-center">
+        <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
+          {benefitsEyebrow}
+        </p>
+        <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
+          {benefitsHeading}
+        </h2>
+        <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+          {benefitsDescription}
+        </p>
+      </Reveal>
 
-        @media (prefers-reduced-motion: reduce) {
-          *,
-          *::before,
-          *::after {
-            animation-duration: 0.01ms !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: 0.01ms !important;
-          }
-        }
-      `}</style>
+      <div className="mt-8 flex flex-wrap justify-center gap-4">
+        {benefitsItems.map((benefit, index) => {
+          const icons = [
+            <TrendingDown size={21} />,
+            <Users size={21} />,
+            <Warehouse size={21} />,
+            <Settings size={21} />,
+          ];
 
-      <section className="relative mx-auto grid max-w-7xl gap-8 overflow-hidden px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-16">
-        <div className="max-w-xl">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-blue-700">
-            <Sparkles size={12} />
-            {heroWidgetLabels[language].eyebrow}
-          </div>
-
-          <h1 className="font-display max-w-lg whitespace-pre-line text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-slate-950 sm:text-4xl sm:leading-[1.05] md:text-5xl lg:text-6xl">
-            {heroTitle.split(/\n|\|/).map((line, i) => (
-              <span
-                key={i}
-                className={
-                  i === 1
-                    ? 'bg-gradient-to-r from-blue-700 to-sky-500 bg-clip-text text-transparent'
-                    : ''
-                }
-              >
-                {line}
-                {i === 0 && <br />}
-              </span>
-            ))}
-          </h1>
-
-          <p className="mt-4 max-w-lg text-sm leading-6 text-slate-600 sm:text-base sm:leading-7 lg:text-lg">
-            {heroDescription}
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              to={heroPrimaryButtonUrl}
-              className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_35px_rgba(15,47,109,0.20)] transition hover:-translate-y-0.5 hover:bg-blue-800"
+          return (
+            <Reveal
+              key={benefit.title}
+              delay={index * 90}
+              className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]"
             >
-              <span className="absolute inset-0 -translate-x-full bg-white/20 transition-transform duration-500 group-hover:translate-x-0" />
-              <span className="relative">{heroPrimaryButton}</span>
-              <ArrowRight
-                size={16}
-                className="relative transition-transform group-hover:translate-x-1"
-              />
-            </Link>
+              <article className="h-full rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+                  {icons[index % icons.length]}
+                </div>
+                <h3 className="mt-4 text-lg font-semibold text-slate-950">{benefit.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{benefit.description}</p>
+              </article>
+            </Reveal>
+          );
+        })}
+      </div>
+    </section>
+  );
 
-            <Link
-              to={heroSecondaryButtonUrl}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-800"
-            >
-              {heroSecondaryButton}
-            </Link>
-          </div>
-        </div>
-
-        <HeroVisual images={heroImages} language={language} />
-      </section>
-
-      <section
-        id="benefits"
-        className="scroll-mt-20 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
-      >
-        <Reveal className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
-            {benefitsEyebrow}
-          </p>
-          <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
-            {benefitsHeading}
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-            {benefitsDescription}
-          </p>
-        </Reveal>
-
-        <div className="mt-8 flex flex-wrap justify-center gap-4">
-          {benefitsItems.map((benefit, index) => {
-            const icons = [
-              <TrendingDown size={21} />,
-              <Users size={21} />,
-              <Warehouse size={21} />,
-              <Settings size={21} />,
-            ];
-
-            return (
-              <Reveal
-                key={benefit.title}
-                delay={index * 90}
-                className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]"
-              >
-                <article className="h-full rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                    {icons[index % icons.length]}
-                  </div>
-                  <h3 className="mt-4 text-lg font-semibold text-slate-950">{benefit.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{benefit.description}</p>
-                </article>
-              </Reveal>
-            );
-          })}
-        </div>
-      </section>
-
+  // Not CMS-backed (no sectionKey/displayOrder) — always rendered
+  // immediately after the hero section, regardless of how the admin
+  // reorders the other sections.
+  const popularSectionJsx = (
+    <Fragment>
       <div className="text-white">
         <WaveDivider colorClassName="text-white" />
       </div>
@@ -1230,247 +1195,349 @@ export default function Home() {
           )}
         </Reveal>
       </section>
+    </Fragment>
+  );
 
-      <section
-        id="services"
-        className="scroll-mt-20 mx-auto max-w-7xl px-4 pb-8 pt-8 sm:px-6 sm:pt-10 lg:px-8"
-      >
-        <div className="flex flex-wrap justify-center gap-4 rounded-[1.6rem] border border-slate-200 bg-white p-3 shadow-[0_16px_45px_rgba(15,23,42,0.05)] sm:p-4">
-          {servicesItems.map((service, index) => (
-            <Reveal
-              key={service.title}
-              delay={index * 100}
-              className="w-full md:w-[calc(50%-0.5rem)]"
-            >
-              <article className="h-full rounded-[1.3rem] border border-slate-200 bg-white p-5 transition duration-300 hover:-translate-y-1 hover:shadow-lg">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                  {index === 0 ? <Warehouse size={20} /> : <Waves size={20} />}
-                </div>
-                <h2 className="text-lg font-semibold tracking-[-0.03em] text-slate-950 sm:text-xl">
-                  {service.title}
-                </h2>
-                <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
-                  {service.description}
-                </p>
-                <ul className="mt-4 space-y-2 text-sm text-slate-700">
-                  {servicesStaticLabels[language].bullets.map((bullet) => (
-                    <li key={bullet} className="flex items-center gap-3">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
-                        <Check size={13} />
-                      </span>
-                      <span className="leading-5">{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  to="/marketplace"
-                  className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-blue-800"
-                >
-                  {servicesStaticLabels[language].ctaByIndex[index] ??
-                    servicesStaticLabels[language].ctaDefault}
-                  <ArrowRight size={14} />
-                </Link>
-              </article>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <section
-        id="how-it-works"
-        className="scroll-mt-20 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
-      >
-        <Reveal className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
-            {howItWorksEyebrow}
-          </p>
-          <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
-            {howItWorksHeading}
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-            {howItWorksDescription}
-          </p>
-        </Reveal>
-
-        <div className="mt-8 flex flex-wrap justify-center gap-4">
-          {howItWorksItems.map((step, index) => (
-            <Reveal
-              key={step.title}
-              delay={index * 90}
-              className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]"
-            >
-              <article className="relative h-full rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-700 text-sm font-bold text-white">
-                  {String(index + 1).padStart(2, '0')}
-                </div>
-                <h3 className="mt-4 text-lg font-semibold text-slate-950">{step.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{step.description}</p>
-
-                {index < howItWorksItems.length - 1 && (
-                  <div className="absolute right-[-17px] top-11 z-10 hidden h-8 w-8 items-center justify-center rounded-full border border-blue-100 bg-white text-blue-700 shadow-sm lg:flex">
-                    <ArrowRight size={13} />
-                  </div>
-                )}
-              </article>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-6 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-10">
-        <Reveal className="relative mx-auto w-[85%] self-center sm:w-[75%] lg:w-[80%]">
-          <div className="absolute -left-10 -top-10 -z-10 h-56 w-56 rounded-full bg-blue-100/70 blur-2xl" />
-          <div className="absolute -bottom-8 -right-6 -z-10 h-40 w-40 rounded-full bg-cyan-100/70 blur-2xl" />
-
-          <img
-            src={aboutImage}
-            alt="About SAAT Wash"
-            loading="lazy"
-            className="aspect-[4/3] max-h-[280px] w-full rounded-[1.5rem] object-cover shadow-[0_20px_40px_rgba(15,23,42,0.16)] sm:max-h-[320px] lg:max-h-[360px]"
-          />
-        </Reveal>
-
-        <Reveal delay={120} className="mt-6 flex flex-col justify-center lg:mt-0">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-blue-700">
-            <span className="h-2 w-2 rounded-full bg-blue-600" />
-            {aboutEyebrow}
-          </div>
-
-          <h2 className="font-display mt-2.5 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
-            {aboutTitle}
-          </h2>
-          <p className="mt-2 max-w-lg text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-            {aboutDescription}
-          </p>
-
-          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            {aboutFeatures.map((feature, index) => {
-              const icons = [<Heart size={18} />, <Zap size={18} />, <Wifi size={18} />];
-
-              return (
-                <div
-                  key={feature.title}
-                  className="rounded-xl border border-slate-200 bg-white p-3 transition hover:-translate-y-1 hover:shadow-md"
-                >
-                  <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-                    {icons[index % icons.length]}
-                  </div>
-                  <h3 className="text-sm font-semibold text-slate-950">{feature.title}</h3>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">{feature.description}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          <Link
-            to="/about"
-            className="mt-4 inline-flex w-fit items-center gap-1.5 self-start rounded-full bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-blue-800"
+  const servicesSectionJsx = (
+    <section
+      id="services"
+      className="scroll-mt-20 mx-auto max-w-7xl px-4 pb-8 pt-8 sm:px-6 sm:pt-10 lg:px-8"
+    >
+      <div className="flex flex-wrap justify-center gap-4 rounded-[1.6rem] border border-slate-200 bg-white p-3 shadow-[0_16px_45px_rgba(15,23,42,0.05)] sm:p-4">
+        {servicesItems.map((service, index) => (
+          <Reveal
+            key={service.title}
+            delay={index * 100}
+            className="w-full md:w-[calc(50%-0.5rem)]"
           >
-            {defaultAboutByLanguage[language].ctaLabel}
-            <ArrowRight size={15} />
-          </Link>
-        </Reveal>
-      </section>
+            <article className="h-full rounded-[1.3rem] border border-slate-200 bg-white p-5 transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+                {index === 0 ? <Warehouse size={20} /> : <Waves size={20} />}
+              </div>
+              <h2 className="text-lg font-semibold tracking-[-0.03em] text-slate-950 sm:text-xl">
+                {service.title}
+              </h2>
+              <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
+                {service.description}
+              </p>
+              <ul className="mt-4 space-y-2 text-sm text-slate-700">
+                {servicesStaticLabels[language].bullets.map((bullet) => (
+                  <li key={bullet} className="flex items-center gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+                      <Check size={13} />
+                    </span>
+                    <span className="leading-5">{bullet}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                to="/marketplace"
+                className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-blue-800"
+              >
+                {servicesStaticLabels[language].ctaByIndex[index] ??
+                  servicesStaticLabels[language].ctaDefault}
+                <ArrowRight size={14} />
+              </Link>
+            </article>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
 
-      <section
-        id="faq"
-        className="scroll-mt-20 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
-      >
-        <Reveal className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
-            {faqEyebrow}
-          </p>
-          <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
-            {faqHeading}
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
-            {faqDescription}
-          </p>
-        </Reveal>
+  const howItWorksSectionJsx = (
+    <section
+      id="how-it-works"
+      className="scroll-mt-20 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
+    >
+      <Reveal className="text-center">
+        <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
+          {howItWorksEyebrow}
+        </p>
+        <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
+          {howItWorksHeading}
+        </h2>
+        <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+          {howItWorksDescription}
+        </p>
+      </Reveal>
 
-        <div className="mx-auto mt-8 max-w-4xl space-y-3">
-          {faqItems.map((item) => {
-            const open = item.id === activeFaq;
-            const answerId = `faq-answer-${item.id}`;
-            const buttonId = `faq-question-${item.id}`;
+      <div className="mt-8 flex flex-wrap justify-center gap-4">
+        {howItWorksItems.map((step, index) => (
+          <Reveal
+            key={step.title}
+            delay={index * 90}
+            className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]"
+          >
+            <article className="relative h-full rounded-[1.4rem] border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-700 text-sm font-bold text-white">
+                {String(index + 1).padStart(2, '0')}
+              </div>
+              <h3 className="mt-4 text-lg font-semibold text-slate-950">{step.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{step.description}</p>
+
+              {index < howItWorksItems.length - 1 && (
+                <div className="absolute right-[-17px] top-11 z-10 hidden h-8 w-8 items-center justify-center rounded-full border border-blue-100 bg-white text-blue-700 shadow-sm lg:flex">
+                  <ArrowRight size={13} />
+                </div>
+              )}
+            </article>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+
+  const aboutSectionBlock = (
+    <section className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-6 px-4 py-8 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-10">
+      <Reveal className="relative mx-auto w-[85%] self-center sm:w-[75%] lg:w-[80%]">
+        <div className="absolute -left-10 -top-10 -z-10 h-56 w-56 rounded-full bg-blue-100/70 blur-2xl" />
+        <div className="absolute -bottom-8 -right-6 -z-10 h-40 w-40 rounded-full bg-cyan-100/70 blur-2xl" />
+
+        <img
+          src={aboutImage}
+          alt="About SAAT Wash"
+          loading="lazy"
+          className="aspect-[4/3] max-h-[280px] w-full rounded-[1.5rem] object-cover shadow-[0_20px_40px_rgba(15,23,42,0.16)] sm:max-h-[320px] lg:max-h-[360px]"
+        />
+      </Reveal>
+
+      <Reveal delay={120} className="mt-6 flex flex-col justify-center lg:mt-0">
+        <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-blue-700">
+          <span className="h-2 w-2 rounded-full bg-blue-600" />
+          {aboutEyebrow}
+        </div>
+
+        <h2 className="font-display mt-2.5 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
+          {aboutTitle}
+        </h2>
+        <p className="mt-2 max-w-lg text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+          {aboutDescription}
+        </p>
+
+        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {aboutFeatures.map((feature, index) => {
+            const icons = [<Heart size={18} />, <Zap size={18} />, <Wifi size={18} />];
 
             return (
               <div
-                key={item.question}
-                className="overflow-hidden rounded-[1.1rem] border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
+                key={feature.title}
+                className="rounded-xl border border-slate-200 bg-white p-3 transition hover:-translate-y-1 hover:shadow-md"
               >
-                <button
-                  id={buttonId}
-                  type="button"
-                  aria-expanded={open}
-                  aria-controls={answerId}
-                  onClick={() => setActiveFaq(open ? -1 : item.id)}
-                  className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left text-sm font-semibold text-slate-800 transition hover:bg-slate-50 sm:px-5 sm:py-4"
-                >
-                  <span>{item.question}</span>
-                  <ChevronDown
-                    size={16}
-                    className={`shrink-0 text-slate-400 transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
-                  />
-                </button>
-
-                <div
-                  id={answerId}
-                  role="region"
-                  aria-labelledby={buttonId}
-                  aria-hidden={!open}
-                  {...(!open ? ({ inert: '' } as unknown as Record<string, string>) : {})}
-                  className={`grid transition-all duration-300 ease-out ${
-                    open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-                  }`}
-                >
-                  <div className="overflow-hidden">
-                    <div className="px-4 pb-4 text-sm leading-7 text-slate-600 sm:px-5 sm:pb-5">
-                      {item.answer}
-                    </div>
-                  </div>
+                <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                  {icons[index % icons.length]}
                 </div>
+                <h3 className="text-sm font-semibold text-slate-950">{feature.title}</h3>
+                <p className="mt-1 text-xs leading-5 text-slate-600">{feature.description}</p>
               </div>
             );
           })}
         </div>
-      </section>
 
-      <section className="mx-auto max-w-7xl px-4 pb-10 sm:pb-14 sm:px-6 lg:px-8">
-        <Reveal className="relative overflow-hidden rounded-[1.7rem] bg-[#0f3f9f] px-5 py-10 text-center text-white shadow-[0_24px_60px_rgba(15,63,159,0.22)] sm:px-8 sm:py-12">
-          <div
-            className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-sky-400/20 blur-3xl"
-            style={{ animation: 'spin-slow 25s linear infinite' }}
-            aria-hidden="true"
-          />
-          <div
-            className="absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-[#ff7a59]/20 blur-3xl"
-            aria-hidden="true"
-          />
+        <Link
+          to="/about"
+          className="mt-4 inline-flex w-fit items-center gap-1.5 self-start rounded-full bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-blue-800"
+        >
+          {defaultAboutByLanguage[language].ctaLabel}
+          <ArrowRight size={15} />
+        </Link>
+      </Reveal>
+    </section>
+  );
 
-          <div className="relative mx-auto max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-200">
-              {ctaEyebrow}
-            </p>
-            <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl lg:text-4xl">
-              {ctaTitle}
-            </h2>
-            <p className="mt-4 text-sm leading-6 text-white/75 sm:text-base sm:leading-7">
-              {ctaDescription}
-            </p>
+  const faqSectionJsx = (
+    <section
+      id="faq"
+      className="scroll-mt-20 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
+    >
+      <Reveal className="text-center">
+        <p className="text-sm font-semibold uppercase tracking-[0.24em] text-blue-700">
+          {faqEyebrow}
+        </p>
+        <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl lg:text-4xl">
+          {faqHeading}
+        </h2>
+        <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+          {faqDescription}
+        </p>
+      </Reveal>
 
-            <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Link
-                to={ctaButtonUrl}
-                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#0f3f9f] transition hover:-translate-y-0.5 hover:bg-blue-50"
+      <div className="mx-auto mt-8 max-w-4xl space-y-3">
+        {faqItems.map((item) => {
+          const open = item.id === activeFaq;
+          const answerId = `faq-answer-${item.id}`;
+          const buttonId = `faq-question-${item.id}`;
+
+          return (
+            <div
+              key={item.question}
+              className="overflow-hidden rounded-[1.1rem] border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md"
+            >
+              <button
+                id={buttonId}
+                type="button"
+                aria-expanded={open}
+                aria-controls={answerId}
+                onClick={() => setActiveFaq(open ? -1 : item.id)}
+                className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left text-sm font-semibold text-slate-800 transition hover:bg-slate-50 sm:px-5 sm:py-4"
               >
-                {ctaButton}
-                <ArrowRight size={15} />
-              </Link>
+                <span>{item.question}</span>
+                <ChevronDown
+                  size={16}
+                  className={`shrink-0 text-slate-400 transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              <div
+                id={answerId}
+                role="region"
+                aria-labelledby={buttonId}
+                aria-hidden={!open}
+                {...(!open ? ({ inert: '' } as unknown as Record<string, string>) : {})}
+                className={`grid transition-all duration-300 ease-out ${
+                  open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="px-4 pb-4 text-sm leading-7 text-slate-600 sm:px-5 sm:pb-5">
+                    {item.answer}
+                  </div>
+                </div>
+              </div>
             </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+
+  const ctaSectionJsx = (
+    <section className="mx-auto max-w-7xl px-4 pb-10 sm:pb-14 sm:px-6 lg:px-8">
+      <Reveal className="relative overflow-hidden rounded-[1.7rem] bg-[#0f3f9f] px-5 py-10 text-center text-white shadow-[0_24px_60px_rgba(15,63,159,0.22)] sm:px-8 sm:py-12">
+        <div
+          className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-sky-400/20 blur-3xl"
+          style={{ animation: 'spin-slow 25s linear infinite' }}
+          aria-hidden="true"
+        />
+        <div
+          className="absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-[#ff7a59]/20 blur-3xl"
+          aria-hidden="true"
+        />
+
+        <div className="relative mx-auto max-w-3xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-200">
+            {ctaEyebrow}
+          </p>
+          <h2 className="font-display mt-3 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl lg:text-4xl">
+            {ctaTitle}
+          </h2>
+          <p className="mt-4 text-sm leading-6 text-white/75 sm:text-base sm:leading-7">
+            {ctaDescription}
+          </p>
+
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Link
+              to={ctaButtonUrl}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#0f3f9f] transition hover:-translate-y-0.5 hover:bg-blue-50"
+            >
+              {ctaButton}
+              <ArrowRight size={15} />
+            </Link>
           </div>
-        </Reveal>
-      </section>
+        </div>
+      </Reveal>
+    </section>
+  );
+
+  const homeSectionRenderers: Record<string, ReactNode> = {
+    'home-hero': heroSectionJsx,
+    'home-benefits': benefitsSectionJsx,
+    'home-services': servicesSectionJsx,
+    'home-how-it-works': howItWorksSectionJsx,
+    'home-about': aboutSectionBlock,
+    'home-faq': faqSectionJsx,
+    'home-cta': ctaSectionJsx,
+  };
+
+  // Sections without a CMS displayOrder (not yet returned by the API, or
+  // missing) fall back to this conventional order rather than disappearing.
+  const fallbackHomeSectionOrder = [
+    'home-hero',
+    'home-benefits',
+    'home-services',
+    'home-how-it-works',
+    'home-about',
+    'home-faq',
+    'home-cta',
+  ];
+  const orderedHomeSectionKeys = [...fallbackHomeSectionOrder].sort((keyA, keyB) => {
+    const orderA = sectionsByKey.get(keyA)?.displayOrder;
+    const orderB = sectionsByKey.get(keyB)?.displayOrder;
+
+    if (orderA == null && orderB == null) return 0;
+    if (orderA == null) return 1;
+    if (orderB == null) return -1;
+    return orderA - orderB;
+  });
+
+  return (
+    <div
+      className="overflow-x-hidden bg-[linear-gradient(180deg,#f8fbff_0%,#f6f8fd_42%,#eef4ff_100%)] text-slate-900"
+      style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+    >
+      <style>{`
+        @keyframes drift {
+          0%   { transform: translateY(0) scale(1); opacity: 0; }
+          10%  { opacity: 0.7; }
+          90%  { opacity: 0.4; }
+          100% { transform: translateY(-220px) scale(1.15); opacity: 0; }
+        }
+        @keyframes spin-slow {
+          to { transform: rotate(360deg); }
+        }
+        @keyframes spin-slow-reverse {
+          to { transform: rotate(-360deg); }
+        }
+        @keyframes float-y {
+          0%, 100% { transform: translateY(0); }
+          50%      { transform: translateY(-8px); }
+        }
+        @keyframes sweep {
+          0%   { transform: translateX(-20%); opacity: 0; }
+          15%  { opacity: 0.9; }
+          55%  { opacity: 0; }
+          100% { transform: translateX(320%); opacity: 0; }
+        }
+        @keyframes bob {
+          0%, 100% { transform: translateY(0) rotate(-2deg); }
+          50%      { transform: translateY(-6px) rotate(2deg); }
+        }
+        .font-display { font-family: 'Fraunces', serif; }
+        .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          *,
+          *::before,
+          *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+          }
+        }
+      `}</style>
+
+      {orderedHomeSectionKeys.map((key) => (
+        <Fragment key={key}>
+          {homeSectionRenderers[key]}
+          {key === 'home-hero' && popularSectionJsx}
+        </Fragment>
+      ))}
     </div>
   );
 }

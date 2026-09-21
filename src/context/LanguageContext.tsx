@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { trackAnalyticsEvent } from '@/api/publicAnalytics';
+import { getAnalyticsSessionId } from '@/lib/analyticsSession';
 
 export type Language = 'en' | 'km';
 
@@ -34,6 +36,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     } catch {
       // Persistence unavailable; keep the preference in memory only.
     }
+
+    void trackAnalyticsEvent({
+      eventType: 'LANGUAGE_SWITCH',
+      language: newLanguage === 'km' ? 'KM' : 'EN',
+      sessionHash: getAnalyticsSessionId(),
+    });
   };
 
   return (

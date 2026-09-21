@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/types/product';
 import { pickDefaultVariant } from '@/services/product.service';
+import { useAnalytics } from '@/hooks/useAnalytics';
 import OrderModal from './OrderModal';
 
 interface Props {
@@ -22,6 +23,7 @@ function formatPrice(price: number, currency: string): string {
 function ProductCard({ product }: Props) {
   const [imgError, setImgError] = useState(false);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
+  const { track } = useAnalytics();
   const hasVariants = product.variants.length > 0;
   const activeVariant = useMemo(() => pickDefaultVariant(product.variants), [product.variants]);
   const displayPrice = activeVariant ? activeVariant.price : product.price;
@@ -71,7 +73,10 @@ function ProductCard({ product }: Props) {
           </div>
           <button
             type="button"
-            onClick={() => setIsOrderModalOpen(true)}
+            onClick={() => {
+              track('CTA_CLICK', { metadata: { label: 'Buy Now', productId: product.id } });
+              setIsOrderModalOpen(true);
+            }}
             disabled={!canOrder}
             className="inline-flex h-7 items-center justify-center rounded-lg bg-blue-700 px-2.5 text-sm font-medium whitespace-nowrap text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={`Buy ${product.name} now`}

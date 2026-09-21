@@ -4,10 +4,12 @@ import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { resolveMediaUrl } from '@/api/publicAxios';
+import { useAnalytics } from '@/hooks/useAnalytics';
 
 function App() {
   const location = useLocation();
   const { data: siteSettings } = useSiteSettings();
+  const { track } = useAnalytics();
 
   useEffect(() => {
     if (location.hash) {
@@ -16,6 +18,11 @@ function App() {
 
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    track('PAGE_VIEW', { pagePath: location.pathname });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   useEffect(() => {
     const faviconUrl = resolveMediaUrl(siteSettings?.faviconMedia?.url);
