@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Product } from '@/types/product';
 import { pickDefaultVariant } from '@/services/product.service';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useLanguage } from '@/context/LanguageContext';
 import OrderModal from './OrderModal';
 
 interface Props {
@@ -11,8 +12,21 @@ interface Props {
 
 const FALLBACK_IMAGE = '/images/hero-machine.png';
 
-function formatPrice(price: number, currency: string): string {
-  if (!price) return 'Ask for price';
+const content = {
+  en: {
+    askForPrice: 'Ask for price',
+    unavailable: 'Unavailable',
+    buyNow: 'Buy Now',
+  },
+  km: {
+    askForPrice: 'សាកសួរតម្លៃ',
+    unavailable: 'អស់ស្តុក',
+    buyNow: 'ទិញឥឡូវនេះ',
+  },
+};
+
+function formatPrice(price: number, currency: string, askForPriceLabel: string): string {
+  if (!price) return askForPriceLabel;
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,
@@ -24,6 +38,8 @@ function ProductCard({ product }: Props) {
   const [imgError, setImgError] = useState(false);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const { track } = useAnalytics();
+  const { language } = useLanguage();
+  const t = content[language];
   const hasVariants = product.variants.length > 0;
   const activeVariant = useMemo(() => pickDefaultVariant(product.variants), [product.variants]);
   const displayPrice = activeVariant ? activeVariant.price : product.price;
@@ -53,7 +69,7 @@ function ProductCard({ product }: Props) {
 
         {!product.isAvailable && (
           <span className="absolute right-3 top-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white shadow-sm">
-            Unavailable
+            {t.unavailable}
           </span>
         )}
       </div>
@@ -68,7 +84,7 @@ function ProductCard({ product }: Props) {
         <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
           <div>
             <span className="block text-lg font-extrabold text-slate-900">
-              {formatPrice(displayPrice, product.currency)}
+              {formatPrice(displayPrice, product.currency, t.askForPrice)}
             </span>
           </div>
           <button
@@ -81,7 +97,7 @@ function ProductCard({ product }: Props) {
             className="inline-flex h-7 items-center justify-center rounded-lg bg-blue-700 px-2.5 text-sm font-medium whitespace-nowrap text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={`Buy ${product.name} now`}
           >
-            Buy Now
+            {t.buyNow}
           </button>
         </div>
       </div>
@@ -96,7 +112,7 @@ function ProductCard({ product }: Props) {
           quantity={1}
           unitPrice={displayPrice}
           currency={product.currency}
-          formattedUnitPrice={formatPrice(displayPrice, product.currency)}
+          formattedUnitPrice={formatPrice(displayPrice, product.currency, t.askForPrice)}
           onClose={() => setIsOrderModalOpen(false)}
         />
       )}

@@ -1,4 +1,5 @@
 import { fetchAllProducts, fetchProductCategories, fetchProductDetail } from '@/api/product';
+import { MOCK_CATEGORIES, MOCK_PRODUCTS } from '@/data/mockProducts';
 import type {
   Product,
   ProductCategory,
@@ -33,9 +34,14 @@ export function getDisplayPrice(product: Product): number {
 export interface Catalog {
   products: Product[];
   categories: ProductCategory[];
+  /** True when the real catalog API was unreachable and this is offline sample data, not live inventory. */
+  isOffline: boolean;
 }
 
-function normalizeProduct(product: ProductSummary | ProductDetail): Product {
+function normalizeProduct(
+  product: ProductSummary | ProductDetail,
+  options?: { forceUnavailable?: boolean },
+): Product {
   const description = 'description' in product ? (product.description ?? '') : '';
   const images =
     'images' in product && product.images && product.images.length > 0
@@ -54,7 +60,7 @@ function normalizeProduct(product: ProductSummary | ProductDetail): Product {
     currency: product.currency,
     image: product.image ?? FALLBACK_IMAGE,
     images,
-    isAvailable: product.isAvailable ?? true,
+    isAvailable: options?.forceUnavailable ? false : (product.isAvailable ?? true),
     productType: product.productType,
     brand: product.brand,
     specifications: product.specifications ?? {},
@@ -66,18 +72,43 @@ function normalizeProduct(product: ProductSummary | ProductDetail): Product {
  * Fetches the WASH catalog from saat-content-be and normalizes it for the UI.
  * Categories are optional to the catalog view, so a category-fetch failure
  * degrades to an empty category list instead of failing the whole catalog.
+ *
+ * If the products request itself fails (e.g. the saatmenu backend is down),
+ * an offline sample catalog is shown instead so the marketplace page isn't
+ * empty — but it is explicitly marked `isOffline: true` and every sample
+ * product is forced `isAvailable: false` so it renders as browsable-only,
+ * non-purchasable reference data rather than live, orderable inventory.
  */
 export async function getCatalog(): Promise<Catalog> {
-  const [summaries, categories] = await Promise.all([
-    fetchAllProducts(),
-    fetchProductCategories().catch(() => [] as ProductCategory[]),
-  ]);
+  try {
+    const [summaries, categories] = await Promise.all([
+      fetchAllProducts(),
+      fetchProductCategories().catch(() => [] as ProductCategory[]),
+    ]);
 
-  return { products: summaries.map(normalizeProduct), categories };
+    return { products: summaries.map((p) => normalizeProduct(p)), categories, isOffline: false };
+  } catch {
+    return {
+      products: MOCK_PRODUCTS.map((p) => normalizeProduct(p, { forceUnavailable: true })),
+      categories: MOCK_CATEGORIES,
+      isOffline: true,
+    };
+  }
 }
 
-/** Fetches a single product's full detail (description, gallery) from saat-content-be. */
+/**
+ * Fetches a single product's full detail (description, gallery) from
+ * saat-content-be. On failure, falls back to the matching offline sample
+ * product (forced `isAvailable: false`, same reasoning as `getCatalog`) so a
+ * direct product link still resolves to something instead of an error page.
+ */
 export async function getProductDetail(id: string): Promise<Product> {
-  const detail = await fetchProductDetail(id);
-  return normalizeProduct(detail);
+  try {
+    const detail = await fetchProductDetail(id);
+    return normalizeProduct(detail);
+  } catch (error) {
+    const mock = MOCK_PRODUCTS.find((product) => product.id === id);
+    if (mock) return normalizeProduct(mock, { forceUnavailable: true });
+    throw error;
+  }
 }

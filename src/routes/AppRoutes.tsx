@@ -6,6 +6,8 @@ import Contact from '../pages/Landing/Contact';
 import ProductList from '../pages/Marketplace/ProductList';
 import ProductDetail from '../pages/Marketplace/ProductDetail';
 import StaticPage from '../pages/StaticPage';
+import PrivacyPolicy from '../pages/Landing/PrivacyPolicy';
+import TermsOfService from '../pages/Landing/TermsOfService';
 
 const router = createBrowserRouter([
   {
@@ -35,21 +37,11 @@ const router = createBrowserRouter([
       },
       {
         path: 'privacy-policy',
-        element: (
-          <StaticPage
-            title="Privacy Policy"
-            description="Review how SAAT Wash handles customer information and platform data."
-          />
-        ),
+        element: <PrivacyPolicy />,
       },
       {
         path: 'terms-of-service',
-        element: (
-          <StaticPage
-            title="Terms of Service"
-            description="Read the rules and usage terms for the SAAT Wash website and services."
-          />
-        ),
+        element: <TermsOfService />,
       },
       {
         path: 'sustainability',

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useCatalog } from '@/hooks/useCatalog';
 import { getDisplayPrice } from '@/services/product.service';
+import { useLanguage } from '@/context/LanguageContext';
 
 import CategorySidebar from '@/components/marketplace/CategorySidebar';
 import MarketplaceHeader from '@/components/marketplace/MarketplaceHeader';
@@ -11,13 +12,42 @@ import { ArrowDownNarrowWide, ListFilter } from 'lucide-react';
 
 type SortOption = 'default' | 'price-low' | 'price-high';
 
-const sortOptions: { value: SortOption; label: string }[] = [
-  { value: 'default', label: 'Sort by' },
-  { value: 'price-low', label: 'Price: Low to High' },
-  { value: 'price-high', label: 'Price: High to Low' },
-];
+const content = {
+  en: {
+    sortOptions: [
+      { value: 'default' as SortOption, label: 'Sort by' },
+      { value: 'price-low' as SortOption, label: 'Price: Low to High' },
+      { value: 'price-high' as SortOption, label: 'Price: High to Low' },
+    ],
+    all: 'All',
+    loadingProducts: 'Loading products…',
+    oneProduct: '1 product available',
+    productsAvailable: (count: number) => `${count} products available`,
+    loadError: "Couldn't load products from the server. Please try again later.",
+    loadErrorShort: "Couldn't load products. Please try again later.",
+    offlineNotice:
+      "We couldn't reach the product server, so you're viewing sample products for reference only. Prices and ordering are unavailable until the connection is restored.",
+  },
+  km: {
+    sortOptions: [
+      { value: 'default' as SortOption, label: 'តម្រៀបតាម' },
+      { value: 'price-low' as SortOption, label: 'តម្លៃ៖ ទាបទៅខ្ពស់' },
+      { value: 'price-high' as SortOption, label: 'តម្លៃ៖ ខ្ពស់ទៅទាប' },
+    ],
+    all: 'ទាំងអស់',
+    loadingProducts: 'កំពុងផ្ទុកផលិតផល…',
+    oneProduct: 'មានផលិតផល ១',
+    productsAvailable: (count: number) => `មានផលិតផល ${count}`,
+    loadError: 'មិនអាចផ្ទុកផលិតផលពីម៉ាស៊ីនមេបានទេ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
+    loadErrorShort: 'មិនអាចផ្ទុកផលិតផលបានទេ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
+    offlineNotice:
+      'យើងមិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេផលិតផលបានទេ ដូច្នេះអ្នកកំពុងមើលផលិតផលគំរូសម្រាប់យោងតែប៉ុណ្ណោះ។ តម្លៃ និងការបញ្ជាទិញមិនអាចប្រើប្រាស់បានទេ រហូតដល់ការភ្ជាប់ត្រូវបានស្តារឡើងវិញ។',
+  },
+};
 
 export default function ProductList() {
+  const { language } = useLanguage();
+  const t = content[language];
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('search') ?? '');
   const [selectedCategory, setSelectedCategory] = useState<string | 'all'>('all');
@@ -60,7 +90,13 @@ export default function ProductList() {
 
         {isError && (
           <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">
-            Couldn't load products from the server. Please try again later.
+            {t.loadError}
+          </div>
+        )}
+
+        {data?.isOffline && (
+          <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-medium text-amber-800">
+            {t.offlineNotice}
           </div>
         )}
 
@@ -86,7 +122,7 @@ export default function ProductList() {
                       : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'
                   }`}
                 >
-                  All
+                  {t.all}
                 </button>
                 {categories.map((category) => {
                   const isActive = selectedCategory === category.id;
@@ -112,10 +148,10 @@ export default function ProductList() {
                 <span className="hidden items-center gap-2 text-sm text-slate-500 sm:flex">
                   <ListFilter className="h-4 w-4 text-blue-700" />
                   {isLoading
-                    ? 'Loading products…'
+                    ? t.loadingProducts
                     : count === 1
-                      ? '1 product available'
-                      : `${count} products available`}
+                      ? t.oneProduct
+                      : t.productsAvailable(count)}
                 </span>
 
                 <div className="relative">
@@ -124,7 +160,7 @@ export default function ProductList() {
                     onChange={(e) => setSort(e.target.value as SortOption)}
                     className="appearance-none rounded-full border border-slate-200 bg-white py-2.5 pl-9 pr-8 text-sm font-medium text-slate-700 outline-none transition hover:border-blue-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   >
-                    {sortOptions.map((opt) => (
+                    {t.sortOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
                       </option>
@@ -137,13 +173,11 @@ export default function ProductList() {
 
             {isLoading ? (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-20 text-center">
-                <p className="text-sm text-slate-500">Loading products…</p>
+                <p className="text-sm text-slate-500">{t.loadingProducts}</p>
               </div>
             ) : isError ? (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-red-200 bg-red-50/60 px-6 py-20 text-center">
-                <p className="text-sm font-medium text-red-700">
-                  Couldn't load products. Please try again later.
-                </p>
+                <p className="text-sm font-medium text-red-700">{t.loadErrorShort}</p>
               </div>
             ) : (
               <ProductGrid products={filteredProducts} />

@@ -1,6 +1,20 @@
 import type { ComponentType } from 'react';
 import type { Product, ProductCategory } from '@/types/product';
 import { LayoutGrid, WashingMachine, CircuitBoard, Boxes } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
+
+const content = {
+  en: {
+    browse: 'Browse',
+    category: 'Product Category',
+    allProducts: 'All Products',
+  },
+  km: {
+    browse: 'រកមើល',
+    category: 'ប្រភេទផលិតផល',
+    allProducts: 'ផលិតផលទាំងអស់',
+  },
+};
 
 interface Props {
   categories: ProductCategory[];
@@ -20,6 +34,8 @@ function getCategoryIcon(name: string) {
 }
 
 export default function CategorySidebar({ categories, products, selected, onChange }: Props) {
+  const { language } = useLanguage();
+  const t = content[language];
   const getCount = (value: string | 'all') =>
     value === 'all'
       ? products.length
@@ -28,9 +44,11 @@ export default function CategorySidebar({ categories, products, selected, onChan
   return (
     <aside className="w-full rounded-[1.5rem] border border-slate-200 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] p-4 shadow-sm lg:w-64">
       <div className="mb-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-blue-700">Browse</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-blue-700">
+          {t.browse}
+        </p>
 
-        <h2 className="mt-1 text-lg font-bold text-slate-900">Product Category</h2>
+        <h2 className="mt-1 text-lg font-bold text-slate-900">{t.category}</h2>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -51,7 +69,7 @@ export default function CategorySidebar({ categories, products, selected, onChan
                 selected === 'all' ? 'text-blue-700' : 'text-blue-600'
               }`}
             />
-            All Products
+            {t.allProducts}
           </span>
 
           <span

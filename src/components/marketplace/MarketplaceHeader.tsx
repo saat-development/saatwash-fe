@@ -1,6 +1,25 @@
 import { Sparkles } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
+
+const content = {
+  en: {
+    badge: 'Premium products & parts',
+    title: 'SAAT Wash Products',
+    description:
+      'Discover reliable washing machines and high-quality replacement parts designed for modern homes and businesses. SAAT Wash provides efficient and durable laundry solutions that simplify daily operations and deliver a convenient washing experience.',
+  },
+  km: {
+    badge: 'ផលិតផល និងគ្រឿងបន្លាស់គុណភាពខ្ពស់',
+    title: 'ផលិតផលរបស់ SAAT Wash',
+    description:
+      'ស្វែងរកម៉ាស៊ីនបោកគក់ដែលអាចទុកចិត្តបាន និងគ្រឿងបន្លាស់ជំនួសគុណភាពខ្ពស់ ដែលរចនាឡើងសម្រាប់ផ្ទះ និងអាជីវកម្មទំនើប។ SAAT Wash ផ្តល់ជូននូវដំណោះស្រាយបោកគក់ដ៏មានប្រសិទ្ធភាព និងធន់ ដែលធ្វើឱ្យប្រតិបត្តិការប្រចាំថ្ងៃកាន់តែងាយស្រួល និងផ្តល់នូវបទពិសោធន៍បោកគក់ដ៏ងាយស្រួល។',
+  },
+};
 
 export default function MarketplaceHeader() {
+  const { language } = useLanguage();
+  const t = content[language];
+
   return (
     <div className="relative overflow-hidden rounded-[1.75rem] border border-blue-100 bg-[linear-gradient(135deg,#eef4ff_0%,#e4edff_50%,#dbeafe_100%)] px-6 py-10 shadow-[0_16px_40px_rgba(37,99,235,0.08)] sm:px-8 sm:py-12 lg:px-10">
       {/* Decorative layers */}
@@ -11,18 +30,14 @@ export default function MarketplaceHeader() {
         <div className="max-w-2xl flex-1">
           <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-4 py-1.5 text-sm font-medium text-blue-700 shadow-sm">
             <Sparkles className="h-4 w-4" />
-            Premium products & parts
+            {t.badge}
           </span>
 
           <h1 className="mt-4 text-3xl font-bold text-slate-900 sm:text-4xl lg:text-5xl">
-            SAAT Wash Products
+            {t.title}
           </h1>
 
-          <p className="mt-3 max-w-xl text-base text-slate-600 sm:text-lg">
-            Discover reliable washing machines and high-quality replacement parts designed for
-            modern homes and businesses. SAAT Wash provides efficient and durable laundry solutions
-            that simplify daily operations and deliver a convenient washing experience.
-          </p>
+          <p className="mt-3 max-w-xl text-base text-slate-600 sm:text-lg">{t.description}</p>
         </div>
 
         <div className="hidden shrink-0 lg:block">

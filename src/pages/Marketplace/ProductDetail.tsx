@@ -14,6 +14,8 @@ import {
 
 import { useProductDetail } from '@/hooks/useProductDetail';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useLanguage } from '@/context/LanguageContext';
+import { isMockProductId } from '@/data/mockProducts';
 import OrderModal from '@/components/marketplace/OrderModal';
 import type { ProductVariant } from '@/types/product';
 
@@ -25,12 +27,75 @@ function pickDefaultVariant(variants: ProductVariant[]): ProductVariant | null {
   );
 }
 
+const content = {
+  en: {
+    loading: 'Loading product…',
+    somethingWrong: 'Something Went Wrong',
+    loadErrorDescription: "We couldn't load this product. Please try again later.",
+    backToMarketplace: 'Back to Marketplace',
+    notFoundTitle: 'Product Not Found',
+    notFoundDescription: 'The product you are looking for does not exist.',
+    askForPrice: 'Ask for price',
+    home: 'Home',
+    marketplace: 'Marketplace',
+    unavailable: 'Unavailable',
+    inStock: 'In Stock',
+    sku: 'SKU',
+    brand: 'Brand',
+    productType: 'Product Type',
+    specifications: 'Specifications',
+    description: 'Description',
+    productDescription: 'Product Description',
+    noDescription: 'No description available for this product.',
+    selectVariant: 'Select Variant',
+    quantity: 'Quantity',
+    decreaseQuantity: 'Decrease quantity',
+    increaseQuantity: 'Increase quantity',
+    total: 'Total',
+    shopNow: 'Shop Now',
+    newBadge: 'New',
+    offlineNotice:
+      "We couldn't reach the product server, so you're viewing a sample product for reference only. Ordering is unavailable until the connection is restored.",
+  },
+  km: {
+    loading: 'កំពុងផ្ទុកផលិតផល…',
+    somethingWrong: 'មានបញ្ហាកើតឡើង',
+    loadErrorDescription: 'យើងមិនអាចផ្ទុកផលិតផលនេះបានទេ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។',
+    backToMarketplace: 'ត្រឡប់ទៅទីផ្សារ',
+    notFoundTitle: 'រកមិនឃើញផលិតផល',
+    notFoundDescription: 'ផលិតផលដែលអ្នកកំពុងស្វែងរកមិនមានទេ។',
+    askForPrice: 'សាកសួរតម្លៃ',
+    home: 'ទំព័រដើម',
+    marketplace: 'ទីផ្សារ',
+    unavailable: 'អស់ស្តុក',
+    inStock: 'មានស្តុក',
+    sku: 'លេខកូដ',
+    brand: 'ម៉ាក',
+    productType: 'ប្រភេទផលិតផល',
+    specifications: 'ព័ត៌មានលម្អិត',
+    description: 'ការពិពណ៌នា',
+    productDescription: 'ការពិពណ៌នាផលិតផល',
+    noDescription: 'មិនមានការពិពណ៌នាសម្រាប់ផលិតផលនេះទេ។',
+    selectVariant: 'ជ្រើសរើសម៉ូដែល',
+    quantity: 'បរិមាណ',
+    decreaseQuantity: 'បន្ថយបរិមាណ',
+    increaseQuantity: 'បង្កើនបរិមាណ',
+    total: 'សរុប',
+    shopNow: 'ទិញឥឡូវនេះ',
+    newBadge: 'ថ្មី',
+    offlineNotice:
+      'យើងមិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេផលិតផលបានទេ ដូច្នេះអ្នកកំពុងមើលផលិតផលគំរូសម្រាប់យោងតែប៉ុណ្ណោះ។ ការបញ្ជាទិញមិនអាចប្រើប្រាស់បានទេ រហូតដល់ការភ្ជាប់ត្រូវបានស្តារឡើងវិញ។',
+  },
+};
+
 const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: product, isLoading, isError, error } = useProductDetail(id);
   const isNotFound = isAxiosError(error) && error.response?.status === 404;
   const { track } = useAnalytics();
+  const { language } = useLanguage();
+  const t = content[language];
   const [quantity, setQuantity] = useState(1);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
@@ -54,7 +119,7 @@ const ProductDetail = () => {
   if (isLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center px-4">
-        <p className="text-sm text-slate-500">Loading product…</p>
+        <p className="text-sm text-slate-500">{t.loading}</p>
       </div>
     );
   }
@@ -64,17 +129,15 @@ const ProductDetail = () => {
       <div className="min-h-screen bg-white">
         <main className="flex min-h-[60vh] items-center justify-center px-4">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-slate-900">Something Went Wrong</h1>
-            <p className="mt-2 text-sm text-slate-500">
-              We couldn't load this product. Please try again later.
-            </p>
+            <h1 className="text-2xl font-bold text-slate-900">{t.somethingWrong}</h1>
+            <p className="mt-2 text-sm text-slate-500">{t.loadErrorDescription}</p>
             <button
               type="button"
               onClick={() => navigate('/marketplace')}
               className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#0f3f9f] px-5 py-3 text-white"
             >
               <ArrowLeft size={16} />
-              Back to Marketplace
+              {t.backToMarketplace}
             </button>
           </div>
         </main>
@@ -87,17 +150,15 @@ const ProductDetail = () => {
       <div className="min-h-screen bg-white">
         <main className="flex min-h-[60vh] items-center justify-center px-4">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-slate-900">Product Not Found</h1>
-            <p className="mt-2 text-sm text-slate-500">
-              The product you are looking for does not exist.
-            </p>
+            <h1 className="text-2xl font-bold text-slate-900">{t.notFoundTitle}</h1>
+            <p className="mt-2 text-sm text-slate-500">{t.notFoundDescription}</p>
             <button
               type="button"
               onClick={() => navigate('/marketplace')}
               className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#0f3f9f] px-5 py-3 text-white"
             >
               <ArrowLeft size={16} />
-              Back to Marketplace
+              {t.backToMarketplace}
             </button>
           </div>
         </main>
@@ -111,7 +172,7 @@ const ProductDetail = () => {
         style: 'currency',
         currency: product.currency,
       }).format(displayPrice)
-    : 'Ask for price';
+    : t.askForPrice;
 
   const categoryLabel = product.categoryName;
   const hasVariants = product.variants.length > 0;
@@ -142,7 +203,7 @@ const ProductDetail = () => {
                 onClick={() => navigate('/')}
                 className="transition hover:text-[#0f3f9f]"
               >
-                Home
+                {t.home}
               </button>
               <ChevronRight size={13} />
               <button
@@ -150,7 +211,7 @@ const ProductDetail = () => {
                 onClick={() => navigate('/marketplace')}
                 className="transition hover:text-[#0f3f9f]"
               >
-                Marketplace
+                {t.marketplace}
               </button>
               <ChevronRight size={13} />
               <span>{categoryLabel}</span>
@@ -162,6 +223,12 @@ const ProductDetail = () => {
 
         <section className="bg-[#f8f9fb] py-6 sm:py-8">
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+            {isMockProductId(product.id) && (
+              <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-medium text-amber-800">
+                {t.offlineNotice}
+              </div>
+            )}
+
             <div className="grid gap-8 xl:grid-cols-[1fr_320px]">
               {/* Main content column */}
               <div>
@@ -191,7 +258,7 @@ const ProductDetail = () => {
 
                     <div className="relative flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_18px_rgba(15,23,42,0.04)]">
                       <div className="absolute left-3 top-3 z-10 rounded-md bg-[#0f3f9f] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white">
-                        New
+                        {t.newBadge}
                       </div>
 
                       <div className="flex h-[360px] items-center justify-center p-6 sm:h-[420px]">
@@ -212,7 +279,7 @@ const ProductDetail = () => {
                       </span>
                       {!product.isAvailable && (
                         <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
-                          Unavailable
+                          {t.unavailable}
                         </span>
                       )}
                     </div>
@@ -231,7 +298,9 @@ const ProductDetail = () => {
                           {selectedVariant.name}
                         </span>
                         {selectedVariant.sku && (
-                          <span className="text-xs text-slate-400">SKU: {selectedVariant.sku}</span>
+                          <span className="text-xs text-slate-400">
+                            {t.sku}: {selectedVariant.sku}
+                          </span>
                         )}
                       </div>
                     )}
@@ -249,7 +318,7 @@ const ProductDetail = () => {
                             </span>
                             <div>
                               <p className="text-[11px] uppercase tracking-[0.1em] text-slate-400">
-                                Brand
+                                {t.brand}
                               </p>
                               <p className="text-sm font-semibold text-slate-900">
                                 {product.brand}
@@ -264,7 +333,7 @@ const ProductDetail = () => {
                             </span>
                             <div>
                               <p className="text-[11px] uppercase tracking-[0.1em] text-slate-400">
-                                Product Type
+                                {t.productType}
                               </p>
                               <p className="text-sm font-semibold text-slate-900">
                                 {product.productType}
@@ -278,7 +347,7 @@ const ProductDetail = () => {
                     {Object.keys(product.specifications).length > 0 && (
                       <div className="mt-5 border-t border-slate-200 pt-4">
                         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                          Specifications
+                          {t.specifications}
                         </p>
                         <dl className="mt-2.5 space-y-1.5">
                           {Object.entries(product.specifications).map(([key, value]) => (
@@ -305,7 +374,7 @@ const ProductDetail = () => {
                           : 'border-transparent text-slate-500 hover:text-slate-700'
                       }`}
                     >
-                      Description
+                      {t.description}
                     </button>
                     {Object.keys(product.specifications).length > 0 && (
                       <button
@@ -317,7 +386,7 @@ const ProductDetail = () => {
                             : 'border-transparent text-slate-500 hover:text-slate-700'
                         }`}
                       >
-                        Specifications
+                        {t.specifications}
                       </button>
                     )}
                   </div>
@@ -325,9 +394,9 @@ const ProductDetail = () => {
                   <div className="p-6">
                     {activeTab === 'description' ? (
                       <>
-                        <h2 className="text-lg font-bold text-slate-900">Product Description</h2>
+                        <h2 className="text-lg font-bold text-slate-900">{t.productDescription}</h2>
                         <p className="mt-3 text-sm leading-7 text-slate-600">
-                          {product.description || 'No description available for this product.'}
+                          {product.description || t.noDescription}
                         </p>
 
                         {galleryImages.length > 1 && (
@@ -349,7 +418,7 @@ const ProductDetail = () => {
                       </>
                     ) : (
                       <>
-                        <h2 className="text-lg font-bold text-slate-900">Specifications</h2>
+                        <h2 className="text-lg font-bold text-slate-900">{t.specifications}</h2>
                         <dl className="mt-3 divide-y divide-slate-100">
                           {Object.entries(product.specifications).map(([key, value]) => (
                             <div
@@ -373,7 +442,7 @@ const ProductDetail = () => {
                     className="inline-flex items-center gap-2 rounded-full border border-[#dfe8ff] bg-[#f7f9ff] px-5 py-2.5 text-sm font-semibold text-[#0f3f9f] transition hover:gap-3 hover:bg-[#edf4ff]"
                   >
                     <ArrowLeft size={16} />
-                    Back to Marketplace
+                    {t.backToMarketplace}
                   </button>
                 </div>
               </div>
@@ -382,13 +451,13 @@ const ProductDetail = () => {
               <div className="xl:sticky xl:top-6 xl:self-start">
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_18px_rgba(15,23,42,0.04)]">
                   <div className="flex items-center justify-between bg-[linear-gradient(135deg,#eff6ff_0%,#f0f9ff_100%)] px-5 py-3.5">
-                    <p className="text-sm font-bold text-slate-900">Select Variant</p>
+                    <p className="text-sm font-bold text-slate-900">{t.selectVariant}</p>
                     <p className="flex items-center gap-1.5 text-xs font-semibold">
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${canOrder ? 'bg-sky-500' : 'bg-red-400'}`}
                       />
                       <span className={canOrder ? 'text-sky-600' : 'text-red-500'}>
-                        {canOrder ? 'In Stock' : 'Unavailable'}
+                        {canOrder ? t.inStock : t.unavailable}
                       </span>
                     </p>
                   </div>
@@ -437,12 +506,12 @@ const ProductDetail = () => {
                               </p>
                               {variant.sku && (
                                 <p className="w-full truncate text-[10px] leading-tight text-slate-400">
-                                  SKU: {variant.sku}
+                                  {t.sku}: {variant.sku}
                                 </p>
                               )}
                               {!variant.isActive && (
                                 <p className="w-full truncate text-[10px] font-semibold leading-tight text-red-500">
-                                  Unavailable
+                                  {t.unavailable}
                                 </p>
                               )}
                             </button>
@@ -454,14 +523,14 @@ const ProductDetail = () => {
                     <div
                       className={`flex items-center justify-between gap-4 ${hasVariants ? 'mt-5 border-t border-slate-100 pt-5' : ''}`}
                     >
-                      <span className="text-sm font-medium text-slate-700">Quantity</span>
+                      <span className="text-sm font-medium text-slate-700">{t.quantity}</span>
                       <div className="flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
                         <button
                           type="button"
                           onClick={handleDecrease}
                           disabled={quantity <= 1}
                           className="flex h-10 w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                          aria-label="Decrease quantity"
+                          aria-label={t.decreaseQuantity}
                         >
                           <Minus size={15} />
                         </button>
@@ -472,7 +541,7 @@ const ProductDetail = () => {
                           type="button"
                           onClick={handleIncrease}
                           className="flex h-10 w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                          aria-label="Increase quantity"
+                          aria-label={t.increaseQuantity}
                         >
                           <Plus size={15} />
                         </button>
@@ -481,7 +550,7 @@ const ProductDetail = () => {
 
                     {displayPrice > 0 && (
                       <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-                        <span className="text-sm font-medium text-slate-700">Total</span>
+                        <span className="text-sm font-medium text-slate-700">{t.total}</span>
                         <span className="text-lg font-bold text-slate-900">
                           {new Intl.NumberFormat('en-US', {
                             style: 'currency',
@@ -498,7 +567,7 @@ const ProductDetail = () => {
                       className="mt-5 flex h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-5 text-base font-semibold text-white shadow-[0_10px_20px_rgba(2,132,199,0.22)] transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
                     >
                       <ShoppingCart size={18} />
-                      {product.isAvailable ? 'Shop Now' : 'Unavailable'}
+                      {product.isAvailable ? t.shopNow : t.unavailable}
                     </button>
                   </div>
                 </div>
