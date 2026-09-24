@@ -5,11 +5,13 @@ import Footer from './components/layout/Footer';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { resolveMediaUrl } from '@/api/publicAxios';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useLiveCmsUpdates } from '@/hooks/useLiveCmsUpdates';
 
 function App() {
   const location = useLocation();
   const { data: siteSettings } = useSiteSettings();
   const { track } = useAnalytics();
+  useLiveCmsUpdates();
 
   useEffect(() => {
     if (location.hash) {
