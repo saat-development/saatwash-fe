@@ -20,6 +20,7 @@ import { Link, useLocation } from 'react-router-dom';
 
 import { homeData } from '../../lib/mock/home';
 import { useCatalog } from '@/hooks/useCatalog';
+import { useAnalytics } from '@/hooks/useAnalytics';
 import { usePublicContent } from '@/hooks/usePublicContent';
 import { useMediaUrl } from '@/hooks/useMediaUrl';
 import { resolveMediaUrl } from '@/api/publicAxios';
@@ -336,23 +337,12 @@ const popularProductsLabels: Record<
   },
 };
 
-const heroWidgetLabels: Record<
-  Language,
-  { eyebrow: string; liveOverview: string; cycleEfficiency: string; pause: string; resume: string }
-> = {
+const heroWidgetLabels: Record<Language, { eyebrow: string }> = {
   en: {
     eyebrow: 'Next-gen industrial care',
-    liveOverview: 'Live machine overview',
-    cycleEfficiency: 'Cycle efficiency',
-    pause: 'Pause',
-    resume: 'Resume',
   },
   km: {
     eyebrow: 'ការថែទាំឧស្សាហកម្មជំនាន់ថ្មី',
-    liveOverview: 'ទិដ្ឋភាពម៉ាស៊ីនផ្ទាល់',
-    cycleEfficiency: 'ប្រសិទ្ធភាពវដ្ត',
-    pause: 'ផ្អាក',
-    resume: 'បន្ត',
   },
 };
 
@@ -473,11 +463,8 @@ function useReducedMotion() {
   return { reducedMotion, reducedMotionRef };
 }
 
-function HeroVisual({ images: heroImages, language }: { images: string[]; language: Language }) {
-  const labels = heroWidgetLabels[language];
+function HeroVisual({ images: heroImages }: { images: string[]; language: Language }) {
   const [index, setIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const pausedRef = useRef(false);
   const { reducedMotion, reducedMotionRef } = useReducedMotion();
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
@@ -486,21 +473,14 @@ function HeroVisual({ images: heroImages, language }: { images: string[]; langua
   }, [heroImages]);
 
   useEffect(() => {
-    if (heroImages.length <= 1 || reducedMotionRef.current || pausedRef.current) return;
+    if (heroImages.length <= 1 || reducedMotionRef.current) return;
 
     const timer = setInterval(() => {
       setIndex((i) => (i + 1) % heroImages.length);
     }, 2500);
 
     return () => clearInterval(timer);
-  }, [isPaused, reducedMotion, heroImages]);
-
-  const togglePaused = () => {
-    setIsPaused((prev) => {
-      pausedRef.current = !prev;
-      return !prev;
-    });
-  };
+  }, [reducedMotion, heroImages]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (reducedMotion) return;
@@ -561,62 +541,6 @@ function HeroVisual({ images: heroImages, language }: { images: string[]; langua
           />
 
           <BubbleField reducedMotion={reducedMotion} />
-
-          <div
-            className="absolute left-2 top-2 rounded-lg border border-white/60 bg-white/75 px-2.5 py-1.5 backdrop-blur sm:left-3 sm:top-3 sm:px-3 sm:py-2"
-            style={{ animation: reducedMotion ? 'none' : 'float-y 5s ease-in-out infinite' }}
-          >
-            <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-500 sm:text-[11px]">
-              {labels.liveOverview}
-            </p>
-          </div>
-
-          <div
-            className="absolute bottom-2 left-2 rounded-lg border border-white/70 bg-white/80 px-2.5 py-1.5 shadow-sm backdrop-blur sm:bottom-3 sm:left-3 sm:px-3 sm:py-2"
-            style={{ animation: reducedMotion ? 'none' : 'float-y 5.5s ease-in-out infinite 0.4s' }}
-          >
-            <div className="flex items-center justify-between gap-3 text-[10px] sm:text-xs">
-              <span className="font-semibold text-slate-800">{labels.cycleEfficiency}</span>
-              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[9px] font-semibold text-blue-700 sm:text-[10px]">
-                98%
-              </span>
-            </div>
-            <div className="mt-1.5 h-1.5 w-24 rounded-full bg-slate-200 sm:w-36">
-              <div className="h-1.5 w-[98%] rounded-full bg-blue-700" />
-            </div>
-          </div>
-
-          {heroImages.length > 1 && (
-            <div className="absolute bottom-2 right-2 flex items-center gap-1.5 sm:bottom-3 sm:right-3">
-              <button
-                type="button"
-                onClick={togglePaused}
-                aria-pressed={isPaused || reducedMotion}
-                aria-label={
-                  isPaused || reducedMotion
-                    ? 'Resume automatic slideshow'
-                    : 'Pause automatic slideshow'
-                }
-                disabled={reducedMotion}
-                className="flex h-7 items-center gap-1 rounded-full bg-white/80 px-2 text-[9px] font-semibold text-slate-700 shadow-sm backdrop-blur transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 sm:h-10 sm:px-2.5 sm:text-[10px]"
-              >
-                {isPaused || reducedMotion ? <Play size={12} /> : <Pause size={12} />}
-                {isPaused || reducedMotion ? labels.resume : labels.pause}
-              </button>
-
-              {heroImages.map((_, i) => (
-                <button
-                  key={i}
-                  aria-current={i === index}
-                  onClick={() => setIndex(i)}
-                  aria-label={`Show image ${i + 1}`}
-                  className={`h-1.5 rounded-full transition-all duration-500 ${
-                    i === index ? 'w-4 bg-white' : 'w-1.5 bg-white/50'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
         </div>
       </div>
     </div>
@@ -721,7 +645,7 @@ function PopularCarousel({ popularProducts }: { popularProducts: Product[] }) {
     let lastTime = performance.now();
 
     // Increase this number to make it faster
-    const speed = 55;
+    const speed = 65;
 
     const animate = (currentTime: number) => {
       const deltaTime = currentTime - lastTime;
@@ -908,6 +832,7 @@ export default function Home() {
   const location = useLocation();
   const { data, isLoading, isError } = useCatalog();
   const popularProducts = (data?.products ?? []).slice(0, 9);
+  const { track } = useAnalytics();
 
   const { language } = useLanguage();
   const { data: contentSections } = usePublicContent();
@@ -1060,6 +985,7 @@ export default function Home() {
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             to={heroPrimaryButtonUrl}
+            onClick={() => track('CTA_CLICK', { metadata: { label: 'Hero Primary' } })}
             className="group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_35px_rgba(15,47,109,0.20)] transition hover:-translate-y-0.5 hover:bg-blue-800"
           >
             <span className="absolute inset-0 -translate-x-full bg-white/20 transition-transform duration-500 group-hover:translate-x-0" />
@@ -1072,6 +998,7 @@ export default function Home() {
 
           <Link
             to={heroSecondaryButtonUrl}
+            onClick={() => track('CTA_CLICK', { metadata: { label: 'Hero Secondary' } })}
             className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-800"
           >
             {heroSecondaryButton}
@@ -1336,6 +1263,7 @@ export default function Home() {
 
         <Link
           to="/about"
+          onClick={() => track('CTA_CLICK', { metadata: { label: 'About Section' } })}
           className="mt-4 inline-flex w-fit items-center gap-1.5 self-start rounded-full bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-blue-800"
         >
           {defaultAboutByLanguage[language].ctaLabel}
@@ -1438,6 +1366,7 @@ export default function Home() {
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link
               to={ctaButtonUrl}
+              onClick={() => track('CTA_CLICK', { metadata: { label: 'Final CTA' } })}
               className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#0f3f9f] transition hover:-translate-y-0.5 hover:bg-blue-50"
             >
               {ctaButton}

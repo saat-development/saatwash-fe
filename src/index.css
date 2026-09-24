@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
+@import url('https://fonts.googleapis.com/css2?family=Battambang:wght@300;400;700&display=swap');
 
 @layer utilities {
   .bg-blue-150 {
@@ -25,7 +26,7 @@
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
   --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
-  --khmer: 'Noto Sans Khmer', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --khmer: 'Battambang', system-ui, 'Segoe UI', Roboto, sans-serif;
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
@@ -144,11 +145,20 @@ body {
 }
 
 /* Khmer script isn't covered by the Latin sans/display faces above, so once
-   the page is in Khmer, switch the whole document to Noto Sans Khmer
-   (Google's officially maintained Khmer font, chosen after Battambang's
-   webfont showed broken glyph shaping on some clusters). */
+   the page is in Khmer, switch the whole document to Battambang, matching
+   the font used for Khmer on saatwater. Battambang's glyphs render visibly
+   larger than the Latin/Noto Sans Khmer metrics the site's px/rem sizes were
+   tuned for, so the root font-size is scaled down to compensate — since
+   every Tailwind text-* size is rem-based, this shrinks all Khmer text
+   (headings included) proportionally, site-wide, back to a comparable
+   visual size instead of looking oversized. */
 html[lang='km'] {
   font-family: var(--khmer);
+  font-size: 15.5px;
+
+  @media (max-width: 1024px) {
+    font-size: 14px;
+  }
 }
 
 html[lang='km'] h1,
