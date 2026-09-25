@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { Sparkles, Zap, Eye, Check, Leaf } from 'lucide-react';
+import { Zap, Eye, Check, Leaf } from 'lucide-react';
 
 import { usePublicContent } from '@/hooks/usePublicContent';
 import { useMediaUrl } from '@/hooks/useMediaUrl';
@@ -130,11 +130,11 @@ export default function About() {
   // they're treated as a single reorderable unit keyed by 'about-who-we-are'
   // rather than three independently-movable sections.
   const heroSectionJsx = (
-    <section className="bg-slate-50 text-slate-900">
+    <section className="bg-gradient-to-b from-blue-50 to-slate-50 text-slate-900">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:px-8 lg:py-20">
         <div className="max-w-xl">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.28em] text-emerald-700">
-            <Sparkles size={12} /> {heroBadge}
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.28em] text-blue-700">
+            {heroBadge}
           </div>
 
           <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-slate-950 sm:text-5xl lg:text-5xl">

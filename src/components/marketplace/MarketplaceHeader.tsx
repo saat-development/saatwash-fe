@@ -1,4 +1,3 @@
-import { Sparkles } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 const content = {
@@ -29,7 +28,6 @@ export default function MarketplaceHeader() {
       <div className="relative flex flex-col gap-10 lg:flex-row lg:items-center">
         <div className="max-w-2xl flex-1">
           <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-4 py-1.5 text-sm font-medium text-blue-700 shadow-sm">
-            <Sparkles className="h-4 w-4" />
             {t.badge}
           </span>
 

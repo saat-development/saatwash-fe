@@ -7,7 +7,6 @@ import {
   Heart,
   Pause,
   Play,
-  Sparkles,
   TrendingDown,
   Users,
   Warehouse,
@@ -958,7 +957,6 @@ export default function Home() {
     <section className="relative mx-auto grid max-w-7xl gap-8 overflow-hidden px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-16">
       <div className="max-w-xl">
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-blue-700">
-          <Sparkles size={12} />
           {heroWidgetLabels[language].eyebrow}
         </div>
 
