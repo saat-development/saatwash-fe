@@ -6,12 +6,24 @@ import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { resolveMediaUrl } from '@/api/publicAxios';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { useLiveCmsUpdates } from '@/hooks/useLiveCmsUpdates';
+import { usePublicSeo } from '@/hooks/usePublicSeo';
+import { useSeoHead } from '@/hooks/useSeoHead';
 
 function App() {
   const location = useLocation();
   const { data: siteSettings } = useSiteSettings();
   const { track } = useAnalytics();
   useLiveCmsUpdates();
+
+  // Product-detail pages have no CMS SEO entry (there's one per live
+  // catalog product, not a fixed CMS page) and manage their own head
+  // metadata instead, built from the loaded product itself — see
+  // ProductDetail.tsx. Without this, this global call would always resolve
+  // `seo` to null on those routes and immediately overwrite the
+  // product-specific tags with generic site-brand fallbacks on hydration.
+  const isProductDetailRoute = /^\/marketplace\/product\//.test(location.pathname);
+  const { data: seo } = usePublicSeo();
+  useSeoHead(seo, siteSettings?.brandName, { skip: isProductDetailRoute });
 
   useEffect(() => {
     if (location.hash) {
@@ -40,12 +52,6 @@ function App() {
     }
     link.href = faviconUrl;
   }, [siteSettings?.faviconMedia?.url]);
-
-  useEffect(() => {
-    if (siteSettings?.brandName) {
-      document.title = siteSettings.brandName;
-    }
-  }, [siteSettings?.brandName]);
 
   return (
     <>

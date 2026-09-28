@@ -16,6 +16,9 @@ import { useProductDetail } from '@/hooks/useProductDetail';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { useLanguage } from '@/context/LanguageContext';
 import { isMockProductId } from '@/data/mockProducts';
+import { useSeoHead } from '@/hooks/useSeoHead';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
+import type { PublicSeoData } from '@/api/publicSeo';
 import OrderModal from '@/components/marketplace/OrderModal';
 import type { ProductVariant } from '@/types/product';
 
@@ -96,6 +99,36 @@ const ProductDetail = () => {
   const { track } = useAnalytics();
   const { language } = useLanguage();
   const t = content[language];
+  const { data: siteSettings } = useSiteSettings();
+
+  // Product-detail pages have no CMS SEO entry (see App.tsx's isProductDetailRoute
+  // skip) — build the same head-tag shape directly from the loaded product
+  // instead, so a JS-capable crawler (and the tab itself) sees real
+  // product metadata rather than generic site-brand fallbacks.
+  const productSeo: PublicSeoData | null = product
+    ? {
+        project: 'WASH',
+        pagePath: `/marketplace/product/${product.id}`,
+        language: language === 'km' ? 'KM' : 'EN',
+        slug: null,
+        metaTitle: product.name,
+        metaDescription: product.description || null,
+        openGraphTitle: product.name,
+        openGraphDescription: product.description || null,
+        // Only ever set this to a genuinely absolute URL: real catalog
+        // products' images are already absolute (served from the SaatMenu
+        // media host), but the offline mock catalog's images are local,
+        // relative frontend asset paths (e.g. "/images/..."), and would
+        // resolve to a broken backend-host URL if passed through unchanged.
+        openGraphImageUrl: /^https?:\/\//i.test(product.image) ? product.image : null,
+        canonicalUrl: `${window.location.origin}/marketplace/product/${product.id}`,
+        robotsIndex: true,
+        robotsFollow: true,
+        includeInSitemap: false,
+      }
+    : null;
+
+  useSeoHead(productSeo, siteSettings?.brandName);
   const [quantity, setQuantity] = useState(1);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
