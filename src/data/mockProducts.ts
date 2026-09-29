@@ -13,11 +13,6 @@ export const MOCK_CATEGORIES: ProductCategory[] = [
   { id: 'cat-replacement', name: 'Replacement Boards' },
 ];
 
-/** True when `id` belongs to the offline sample catalog rather than a real product. */
-export function isMockProductId(id: string): boolean {
-  return MOCK_PRODUCTS.some((product) => product.id === id);
-}
-
 export const MOCK_PRODUCTS: ProductDetail[] = [
   {
     id: 'wm-home-001',

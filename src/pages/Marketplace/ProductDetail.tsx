@@ -15,7 +15,6 @@ import {
 import { useProductDetail } from '@/hooks/useProductDetail';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { useLanguage } from '@/context/LanguageContext';
-import { isMockProductId } from '@/data/mockProducts';
 import { useSeoHead } from '@/hooks/useSeoHead';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import type { PublicSeoData } from '@/api/publicSeo';
@@ -56,9 +55,10 @@ const content = {
     increaseQuantity: 'Increase quantity',
     total: 'Total',
     shopNow: 'Shop Now',
+    shopNowDemo: 'Shop Now',
     newBadge: 'New',
     offlineNotice:
-      "We couldn't reach the product server, so you're viewing a sample product for reference only. Ordering is unavailable until the connection is restored.",
+      "We couldn't reach the product server, so you're viewing a sample product for reference only. Ordering here only shows a demo preview — no real order is placed.",
   },
   km: {
     loading: 'កំពុងផ្ទុកផលិតផល…',
@@ -85,9 +85,10 @@ const content = {
     increaseQuantity: 'បង្កើនបរិមាណ',
     total: 'សរុប',
     shopNow: 'ទិញឥឡូវនេះ',
+    shopNowDemo: 'ទិញឥឡូវនេះ',
     newBadge: 'ថ្មី',
     offlineNotice:
-      'យើងមិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេផលិតផលបានទេ ដូច្នេះអ្នកកំពុងមើលផលិតផលគំរូសម្រាប់យោងតែប៉ុណ្ណោះ។ ការបញ្ជាទិញមិនអាចប្រើប្រាស់បានទេ រហូតដល់ការភ្ជាប់ត្រូវបានស្តារឡើងវិញ។',
+      'យើងមិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេផលិតផលបានទេ ដូច្នេះអ្នកកំពុងមើលផលិតផលគំរូសម្រាប់យោងតែប៉ុណ្ណោះ។ ការបញ្ជាទិញនៅទីនេះគ្រាន់តែបង្ហាញការសាកល្បងប៉ុណ្ណោះ មិនមានការបញ្ជាទិញពិតប្រាកដទេ។',
   },
 };
 
@@ -209,7 +210,15 @@ const ProductDetail = () => {
 
   const categoryLabel = product.categoryName;
   const hasVariants = product.variants.length > 0;
-  const canOrder = product.isAvailable && (!hasVariants || Boolean(selectedVariant?.isActive));
+  // Offline sample products are forced `isAvailable: false` by the catalog
+  // fallback (no real inventory behind them), but ordering still works for
+  // them via OrderModal's honestly-labeled demo preview, so don't gate on
+  // that flag the way a real out-of-stock product is gated.
+  // `product.isOffline` (set only by the catalog fallback, never inferred
+  // from the ID) is the source of truth here.
+  const isMock = product.isOffline;
+  const canOrder =
+    (product.isAvailable || isMock) && (!hasVariants || Boolean(selectedVariant?.isActive));
 
   const handleIncrease = () => {
     setQuantity((current) => current + 1);
@@ -256,7 +265,7 @@ const ProductDetail = () => {
 
         <section className="bg-[#f8f9fb] py-6 sm:py-8">
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-            {isMockProductId(product.id) && (
+            {product.isOffline && (
               <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-medium text-amber-800">
                 {t.offlineNotice}
               </div>
@@ -310,7 +319,7 @@ const ProductDetail = () => {
                       <span className="rounded-full bg-[#eef3ff] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0f3f9f]">
                         {categoryLabel}
                       </span>
-                      {!product.isAvailable && (
+                      {!canOrder && (
                         <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
                           {t.unavailable}
                         </span>
@@ -600,7 +609,7 @@ const ProductDetail = () => {
                       className="mt-5 flex h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-5 text-base font-semibold text-white shadow-[0_10px_20px_rgba(2,132,199,0.22)] transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
                     >
                       <ShoppingCart size={18} />
-                      {product.isAvailable ? t.shopNow : t.unavailable}
+                      {canOrder ? (isMock ? t.shopNowDemo : t.shopNow) : t.unavailable}
                     </button>
                   </div>
                 </div>
@@ -613,6 +622,7 @@ const ProductDetail = () => {
       {isOrderModalOpen && canOrder && (
         <OrderModal
           productId={product.id}
+          isDemoProduct={product.isOffline}
           productVariantId={selectedVariant?.id}
           productName={product.name}
           productCategory={product.categoryName}

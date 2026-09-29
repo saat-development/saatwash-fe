@@ -842,6 +842,7 @@ export default function Home() {
   const heroTranslation = pickTranslationStrict(heroSection, language);
   const heroContentJson = (heroTranslation?.contentJson ?? {}) as HeroContentJson;
   const heroMediaUrl = useMediaUrl(heroSection?.primaryMediaId);
+  const heroEyebrow = heroTranslation?.subtitle ?? heroWidgetLabels[language].eyebrow;
   const heroTitle = heroTranslation?.title ?? defaultHeroTextByLanguage[language].title;
   const heroDescription =
     heroTranslation?.description ?? defaultHeroTextByLanguage[language].description;
@@ -957,10 +958,10 @@ export default function Home() {
     <section className="relative mx-auto grid max-w-7xl gap-8 overflow-hidden px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:py-16">
       <div className="max-w-xl">
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-blue-700">
-          {heroWidgetLabels[language].eyebrow}
+          {heroEyebrow}
         </div>
 
-        <h1 className="font-display max-w-lg whitespace-pre-line text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-slate-950 sm:text-4xl sm:leading-[1.05] md:text-5xl lg:text-6xl">
+        <h1 className="font-display max-w-lg whitespace-pre-line text-2xl font-semibold leading-[1.1] tracking-[-0.02em] text-slate-950 sm:text-3xl sm:leading-[1.05] md:text-4xl lg:text-5xl">
           {heroTitle.split(/\n|\|/).map((line, i) => (
             <span
               key={i}
@@ -1436,7 +1437,7 @@ export default function Home() {
           0%, 100% { transform: translateY(0) rotate(-2deg); }
           50%      { transform: translateY(-6px) rotate(2deg); }
         }
-        .font-display { font-family: 'Fraunces', serif; }
+        .font-display { font-family: var(--font-sans); }
         .scrollbar-hide {
           -ms-overflow-style: none;
           scrollbar-width: none;

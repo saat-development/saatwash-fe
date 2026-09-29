@@ -52,4 +52,11 @@ export interface Product {
   brand?: string;
   specifications: Record<string, string>;
   variants: ProductVariant[];
+  /**
+   * True only when this product came from the offline sample catalog
+   * fallback (the real API was unreachable), never inferred from its ID —
+   * a live product can coincidentally share an ID with a sample product.
+   * Demo/preview behavior in the order flow must key off this flag.
+   */
+  isOffline: boolean;
 }

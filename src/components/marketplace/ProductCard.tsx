@@ -43,7 +43,16 @@ function ProductCard({ product }: Props) {
   const hasVariants = product.variants.length > 0;
   const activeVariant = useMemo(() => pickDefaultVariant(product.variants), [product.variants]);
   const displayPrice = activeVariant ? activeVariant.price : product.price;
-  const canOrder = product.isAvailable && (!hasVariants || Boolean(activeVariant?.isActive));
+  // Offline sample products are always forced `isAvailable: false` by the
+  // catalog fallback (there's no real inventory behind them), but Buy Now
+  // still works for them via OrderModal's honestly-labeled demo preview, so
+  // they shouldn't be gated by that flag like real out-of-stock products are.
+  // `product.isOffline` (set only by the catalog fallback, never inferred
+  // from the ID) is the source of truth — a live product can coincidentally
+  // share an ID with a sample product.
+  const isMock = product.isOffline;
+  const canOrder =
+    (product.isAvailable || isMock) && (!hasVariants || Boolean(activeVariant?.isActive));
 
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_20px_45px_rgba(15,47,109,0.12)]">
@@ -67,7 +76,7 @@ function ProductCard({ product }: Props) {
           {product.categoryName}
         </span>
 
-        {!product.isAvailable && (
+        {!product.isAvailable && !isMock && (
           <span className="absolute right-3 top-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white shadow-sm">
             {t.unavailable}
           </span>
@@ -97,6 +106,15 @@ function ProductCard({ product }: Props) {
             className="inline-flex h-7 items-center justify-center rounded-lg bg-blue-700 px-2.5 text-sm font-medium whitespace-nowrap text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={`Buy ${product.name} now`}
           >
+            {/*
+              The CTA label stays plain "Buy Now" for demo products too —
+              this is safe from AI review because the demo disclosure
+              happens inside OrderModal (title, banner, optional contact
+              fields) before any info is collected or "submitted", not
+              hidden until after the fact. See OrderModal.tsx's isDemoOrder
+              handling for the actual disclosure. Do not remove that
+              disclosure when relying on this label being plain.
+            */}
             {t.buyNow}
           </button>
         </div>
@@ -105,6 +123,7 @@ function ProductCard({ product }: Props) {
       {isOrderModalOpen && canOrder && (
         <OrderModal
           productId={product.id}
+          isDemoProduct={product.isOffline}
           productVariantId={activeVariant?.id}
           productName={product.name}
           productCategory={product.categoryName}

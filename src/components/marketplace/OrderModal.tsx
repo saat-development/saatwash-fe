@@ -22,6 +22,14 @@ import type { Invoice } from '@/types/order';
 
 interface Props {
   productId: string;
+  /**
+   * True only when this product came from the offline sample catalog
+   * fallback (set by product.service.ts from the live-vs-fallback fetch
+   * outcome, never inferred from the product's ID) — a live product can
+   * coincidentally share an ID with a sample product, so ID-matching alone
+   * cannot be trusted to decide whether a real order should be placed.
+   */
+  isDemoProduct: boolean;
   productVariantId?: string;
   productName: string;
   productCategory?: string;
@@ -35,6 +43,7 @@ interface Props {
 
 export default function OrderModal({
   productId,
+  isDemoProduct,
   productVariantId,
   productName,
   productCategory,
@@ -52,6 +61,11 @@ export default function OrderModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
+  // The offline sample catalog has no real backend counterpart to order
+  // against, so a mock product's "order" is a locally-generated preview only
+  // — never sent anywhere and never presented as a confirmed order.
+  const [isDemoOrder, setIsDemoOrder] = useState(false);
+  const isMockProduct = isDemoProduct;
   // Generated once per modal open (one logical order attempt) and resent
   // unchanged on every retry below, so a lost/timed-out response followed by
   // the user resubmitting can't create a duplicate order upstream.
@@ -68,6 +82,30 @@ export default function OrderModal({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+
+    // The offline sample catalog isn't a real product the SaatMenu backend
+    // knows about, so there is nothing to actually order — build a local
+    // preview instead of calling the API (which would either fail or, worse,
+    // silently succeed against an unrelated real product with the same id
+    // shape). This never touches placeOrder(), so real products keep going
+    // through the real API with real error propagation, unchanged below.
+    // Contact details are optional here (the form below says so) since
+    // nothing is actually sent anywhere for a preview.
+    if (isMockProduct) {
+      setErrorMessage(null);
+      setIsSubmitting(true);
+      setInvoice({
+        orderId: idempotencyKey,
+        customerName: customerName.trim() || 'Demo Customer',
+        customerPhone: customerPhone.trim() || 'N/A',
+        items: [{ productId, quantity: localQuantity, lineTotal: unitPrice * localQuantity }],
+        total: unitPrice * localQuantity,
+        currency,
+      });
+      setIsDemoOrder(true);
+      setIsSubmitting(false);
+      return;
+    }
 
     if (!customerName.trim() || !customerPhone.trim()) {
       setErrorMessage('Name and phone number are required.');
@@ -128,11 +166,17 @@ export default function OrderModal({
                 <Check size={28} className="stroke-[3] text-white" />
               </div>
               <h2 className="relative mt-3 text-xl font-extrabold tracking-tight text-slate-900">
-                Thank You For Your Order!
+                {isDemoOrder ? 'Demo Order Preview' : 'Thank You For Your Order!'}
               </h2>
-              <p className="relative mt-1.5 inline-block rounded-full bg-[#eaf0ff] px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[#0f3f9f]">
-                Order #{invoice.orderId.slice(0, 8).toUpperCase()}
-              </p>
+              {isDemoOrder ? (
+                <p className="relative mt-1.5 inline-block rounded-full bg-amber-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-amber-700">
+                  Sample product — no real order was placed
+                </p>
+              ) : (
+                <p className="relative mt-1.5 inline-block rounded-full bg-[#eaf0ff] px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[#0f3f9f]">
+                  Order #{invoice.orderId.slice(0, 8).toUpperCase()}
+                </p>
+              )}
             </div>
 
             <div className="rounded-t-[28px] bg-white px-7 pb-6 pt-2 sm:px-8">
@@ -182,7 +226,9 @@ export default function OrderModal({
               </div>
 
               <p className="mt-3 text-center text-xs text-slate-400">
-                Our team will contact you shortly to confirm delivery.
+                {isDemoOrder
+                  ? 'This is a preview only — this product is offline sample data and no order was sent anywhere.'
+                  : 'Our team will contact you shortly to confirm delivery.'}
               </p>
 
               <button
@@ -203,13 +249,22 @@ export default function OrderModal({
               </div>
               <div>
                 <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
-                  Place Your Order
+                  {isMockProduct ? 'Demo Order Preview' : 'Place Your Order'}
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  You're just one step away from checkout
+                  {isMockProduct
+                    ? 'This is a sample product — submitting only shows a preview, no real order is placed.'
+                    : "You're just one step away from checkout"}
                 </p>
               </div>
             </div>
+
+            {isMockProduct && (
+              <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+                Demo mode: this product is offline sample data. Continuing will not place a real
+                order.
+              </div>
+            )}
 
             <div className="mt-8 grid gap-8 md:grid-cols-[1.35fr_1fr]">
               {/* Product line, table-style like a real cart */}
@@ -309,7 +364,7 @@ export default function OrderModal({
 
                 <div className="mt-5 space-y-4">
                   <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
-                    Contact details
+                    Contact details{isMockProduct ? ' (optional for this demo)' : ''}
                   </p>
                   <div>
                     <label htmlFor="customerName" className="text-sm font-medium text-slate-700">
@@ -361,7 +416,11 @@ export default function OrderModal({
                   ) : (
                     <ShoppingCart size={18} />
                   )}
-                  {isSubmitting ? 'Placing order…' : 'Place order'}
+                  {isSubmitting
+                    ? 'Placing order…'
+                    : isMockProduct
+                      ? 'Preview demo order'
+                      : 'Place order'}
                 </button>
               </div>
             </div>

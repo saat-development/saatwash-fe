@@ -161,10 +161,22 @@ html[lang='km'] {
   }
 }
 
+/* Headings' tight line-height and negative letter-spacing (tuned for Latin
+   text) make Battambang's taller, stacked Khmer glyphs visually collide into
+   each other across lines — the "duplicated/overlapping text" look. Loosen
+   both. Deliberately does NOT set font-size here: this rule is unlayered, so
+   it would win over every Tailwind responsive text-* breakpoint (sm:/md:/
+   lg:/xl:) on these same elements and force one fixed size at every viewport
+   instead of scaling up on larger screens like the English headings do.
+   Heading size for Khmer is controlled only by the root-level font-size
+   scale above (proportional at every breakpoint, since Tailwind's text-*
+   sizes are rem-based) — never by a fixed override on the heading itself. */
 html[lang='km'] h1,
 html[lang='km'] h2,
 html[lang='km'] .font-display {
   font-family: var(--khmer);
+  line-height: 1.6;
+  letter-spacing: normal;
 }
 
 @layer base {

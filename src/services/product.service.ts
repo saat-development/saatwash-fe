@@ -40,7 +40,7 @@ export interface Catalog {
 
 function normalizeProduct(
   product: ProductSummary | ProductDetail,
-  options?: { forceUnavailable?: boolean },
+  options?: { forceUnavailable?: boolean; isOffline?: boolean },
 ): Product {
   const description = 'description' in product ? (product.description ?? '') : '';
   const images =
@@ -65,6 +65,7 @@ function normalizeProduct(
     brand: product.brand,
     specifications: product.specifications ?? {},
     variants: product.variants ?? [],
+    isOffline: options?.isOffline ?? false,
   };
 }
 
@@ -89,7 +90,9 @@ export async function getCatalog(): Promise<Catalog> {
     return { products: summaries.map((p) => normalizeProduct(p)), categories, isOffline: false };
   } catch {
     return {
-      products: MOCK_PRODUCTS.map((p) => normalizeProduct(p, { forceUnavailable: true })),
+      products: MOCK_PRODUCTS.map((p) =>
+        normalizeProduct(p, { forceUnavailable: true, isOffline: true }),
+      ),
       categories: MOCK_CATEGORIES,
       isOffline: true,
     };
@@ -108,7 +111,7 @@ export async function getProductDetail(id: string): Promise<Product> {
     return normalizeProduct(detail);
   } catch (error) {
     const mock = MOCK_PRODUCTS.find((product) => product.id === id);
-    if (mock) return normalizeProduct(mock, { forceUnavailable: true });
+    if (mock) return normalizeProduct(mock, { forceUnavailable: true, isOffline: true });
     throw error;
   }
 }
