@@ -4,8 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import {
   Check,
+  CreditCard,
   Home,
   Loader2,
+  Lock,
   Minus,
   Package,
   Phone,
@@ -61,6 +63,13 @@ export default function OrderModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
+  // Order is placed (and the invoice already exists) before "payment" — held
+  // here until the static payment step below is confirmed, since SaatMenu
+  // doesn't have real payment collection yet. This step is always a no-op
+  // success; it exists only so the checkout flow visually matches what it
+  // will look like once real payment is wired up.
+  const [pendingInvoice, setPendingInvoice] = useState<Invoice | null>(null);
+  const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
   // The offline sample catalog has no real backend counterpart to order
   // against, so a mock product's "order" is a locally-generated preview only
   // — never sent anywhere and never presented as a confirmed order.
@@ -94,8 +103,11 @@ export default function OrderModal({
     if (isMockProduct) {
       setErrorMessage(null);
       setIsSubmitting(true);
-      setInvoice({
+      setPendingInvoice({
         orderId: idempotencyKey,
+        // orderNumber omitted: never shown, since the demo confirmation
+        // below renders its own "Demo Order Preview" badge instead of
+        // "Order #" — there's no real SaatMenu order behind a mock product.
         customerName: customerName.trim() || 'Demo Customer',
         customerPhone: customerPhone.trim() || 'N/A',
         items: [{ productId, quantity: localQuantity, lineTotal: unitPrice * localQuantity }],
@@ -125,7 +137,7 @@ export default function OrderModal({
         idempotencyKey,
       });
 
-      setInvoice(result);
+      setPendingInvoice(result);
     } catch (error) {
       setErrorMessage(
         isAxiosError(error) && error.response?.data?.message
@@ -142,11 +154,22 @@ export default function OrderModal({
     navigate('/');
   };
 
+  // Static/always-succeeds placeholder for real payment collection, which
+  // SaatMenu doesn't support yet — the order itself was already placed (or
+  // previewed, for a demo product) in handleSubmit above; this step only
+  // gates when the invoice is revealed, so the checkout flow has the right
+  // shape (order → pay → invoice) ahead of real payment being wired in.
+  const handleConfirmPayment = () => {
+    setIsConfirmingPayment(true);
+    setInvoice(pendingInvoice);
+    setIsConfirmingPayment(false);
+  };
+
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 py-8 backdrop-blur-sm">
       <div
         className={`relative max-h-[95vh] w-full overflow-y-auto rounded-3xl bg-white shadow-2xl ${
-          invoice ? 'max-w-lg' : 'max-w-4xl p-8 sm:p-10'
+          invoice || pendingInvoice ? 'max-w-lg' : 'max-w-4xl p-8 sm:p-10'
         }`}
       >
         <button
@@ -159,7 +182,43 @@ export default function OrderModal({
           <X size={22} />
         </button>
 
-        {invoice ? (
+        {!invoice && pendingInvoice ? (
+          <div className="px-7 pb-7 pt-8 sm:px-8">
+            <div className="flex items-center gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#2563eb_0%,#0f3f9f_100%)] shadow-[0_8px_20px_rgba(15,63,159,0.28)]">
+                <CreditCard size={24} className="text-white" />
+              </div>
+              <div>
+                <h2 className="text-xl font-extrabold tracking-tight text-slate-900">Payment</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Your order has been placed — confirm payment to finish
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+              Payment isn't connected to SaatMenu yet, so this step is a placeholder — confirming
+              always succeeds and doesn't charge anything.
+            </div>
+
+            <div className="mt-5 flex items-center justify-between rounded-2xl border border-slate-200 p-4">
+              <span className="text-sm font-medium text-slate-700">Amount due</span>
+              <span className="text-xl font-extrabold text-[#0f3f9f]">
+                {pendingInvoice.total.toFixed(2)} {pendingInvoice.currency}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleConfirmPayment}
+              disabled={isConfirmingPayment}
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0f3f9f] px-5 py-3.5 text-base font-semibold text-white shadow-[0_14px_28px_rgba(15,63,159,0.22)] transition duration-150 hover:bg-[#0c3382] hover:shadow-[0_18px_32px_rgba(15,63,159,0.3)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              <Lock size={16} />
+              Confirm payment
+            </button>
+          </div>
+        ) : invoice ? (
           <div>
             <div className="relative overflow-hidden bg-[linear-gradient(180deg,#f0f5ff_0%,#ffffff_100%)] px-8 pb-4 pt-8 text-center">
               <div className="relative mx-auto flex h-16 w-16 animate-[pop-in_0.5s_cubic-bezier(0.34,1.56,0.64,1)] items-center justify-center rounded-full bg-[linear-gradient(135deg,#2563eb_0%,#0f3f9f_100%)] shadow-[0_12px_28px_rgba(15,63,159,0.35)] ring-4 ring-[#eaf0ff]">
@@ -174,7 +233,10 @@ export default function OrderModal({
                 </p>
               ) : (
                 <p className="relative mt-1.5 inline-block rounded-full bg-[#eaf0ff] px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[#0f3f9f]">
-                  Order #{invoice.orderId.slice(0, 8).toUpperCase()}
+                  {/* Falls back to the old abbreviated-UUID display when the
+                      SaatMenu deployment doesn't send orderNumber yet, so a
+                      real confirmed order never shows a blank/undefined id. */}
+                  Order #{invoice.orderNumber ?? invoice.orderId.slice(0, 8).toUpperCase()}
                 </p>
               )}
             </div>

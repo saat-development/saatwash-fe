@@ -5,12 +5,9 @@ import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { resolveMediaUrl } from '@/api/publicAxios';
 import { useLanguage } from '@/context/LanguageContext';
 
-// Site Settings' `footerText` (from the admin CMS) has no per-language
-// field — it's a single global string, so it can't be trusted to match
-// whatever language the visitor has selected. The footer's translatable
-// copy is kept here instead, bilingual, so switching languages always
-// renders correctly regardless of what single-language text an admin
-// may have saved in footerText.
+// `footerLabels.description` is the bilingual default shown only when the
+// admin hasn't set Site Settings' footer text for the visitor's selected
+// language (`footerTextEn`/`footerTextKm`).
 const footerLabels = {
   en: {
     description:
@@ -71,7 +68,18 @@ export default function Footer() {
   const contactEmail = siteSettings?.contactEmail ?? 'contact@saatwash.com';
   const contactPhone = siteSettings?.contactPhone ?? '+855 12 345 678';
   const addressText = siteSettings?.addressText ?? 'Phnom Penh, Cambodia';
-  const footerText = labels.description;
+  // Prefer the language-specific field; fall back to the deprecated global
+  // `footerText` only when the API deployment hasn't rolled out the EN/KM
+  // split yet (that field is OMITTED — `undefined` — from the response in
+  // that case). A field the new API DOES send, but explicitly `null`
+  // (deployed, just no translation set for this language), must NOT fall
+  // back to the legacy value — that would show stale/wrong-language copy
+  // instead of the intended bilingual default below.
+  const localizedFooterText =
+    language === 'km' ? siteSettings?.footerTextKm : siteSettings?.footerTextEn;
+  const cmsFooterText =
+    localizedFooterText !== undefined ? localizedFooterText : siteSettings?.footerText;
+  const footerText = cmsFooterText?.trim() || labels.description;
   const facebookUrl =
     pickSocialLink(siteSettings?.socialLinks, ['facebook', 'Facebook']) ??
     defaultSocialLinks.facebook;

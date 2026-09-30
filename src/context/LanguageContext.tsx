@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { trackAnalyticsEvent } from '@/api/publicAnalytics';
 import { getAnalyticsSessionId } from '@/lib/analyticsSession';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
 
 export type Language = 'en' | 'km';
 
@@ -12,6 +13,21 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [hasStoredLanguage] = useState(() => {
+    try {
+      return localStorage.getItem('saatwash-language') !== null;
+    } catch {
+      return false;
+    }
+  });
+  const { data: siteSettings } = useSiteSettings();
+  // Set synchronously by setLanguage the instant the visitor picks a
+  // language, unlike hasStoredLanguage above (a mount-time snapshot that
+  // can't see an in-session choice made before the CMS default arrives).
+  // The effect below must check this too, or a visitor who picks Khmer
+  // while useSiteSettings() is still loading gets silently reverted to the
+  // CMS's English default once that request resolves.
+  const hasManuallySelectedLanguage = useRef(false);
   const [language, setLanguageState] = useState<Language>(() => {
     try {
       const savedLanguage = localStorage.getItem('saatwash-language');
@@ -25,10 +41,20 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
+    if (hasStoredLanguage || hasManuallySelectedLanguage.current) return;
+
+    const defaultLanguage = siteSettings?.defaultLanguage;
+    if (defaultLanguage === 'EN' || defaultLanguage === 'KM') {
+      setLanguageState(defaultLanguage === 'KM' ? 'km' : 'en');
+    }
+  }, [hasStoredLanguage, siteSettings?.defaultLanguage]);
+
+  useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
   const setLanguage = (newLanguage: Language) => {
+    hasManuallySelectedLanguage.current = true;
     setLanguageState(newLanguage);
 
     try {
@@ -46,7 +72,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage }}>
-      {children}
+            {children}   {' '}
     </LanguageContext.Provider>
   );
 }

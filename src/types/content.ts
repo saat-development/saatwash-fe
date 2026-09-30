@@ -73,5 +73,12 @@ export interface PublicSiteSettings {
   addressText: string | null;
   socialLinks: Record<string, unknown>;
   defaultLanguage: string;
-  footerText: string | null;
+  footerTextEn: string | null;
+  footerTextKm: string | null;
+  /**
+   * @deprecated Superseded by `footerTextEn`/`footerTextKm`. Kept as a
+   * fallback for API deployments that haven't rolled out the language split
+   * yet, where the new fields would otherwise be `undefined`.
+   */
+  footerText?: string | null;
 }
