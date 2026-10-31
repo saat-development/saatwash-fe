@@ -1,4 +1,5 @@
 import { useLanguage } from '@/context/LanguageContext';
+import heroHeaderMachine from '@/assets/images/hero-header-machine.png';
 
 const content = {
   en: {
@@ -42,7 +43,7 @@ export default function MarketplaceHeader() {
           <div className="relative">
             <div className="absolute inset-0 -rotate-6 rounded-[2rem] border border-blue-100 bg-white/70 backdrop-blur" />
             <img
-              src="/images/hero-header-machine.png"
+              src={heroHeaderMachine}
               alt="SAAT Wash washing machine"
               className="relative h-64 w-72 rotate-3 rounded-[2rem] object-cover shadow-xl shadow-blue-200/60 transition-transform duration-500 hover:rotate-0"
             />

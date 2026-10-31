@@ -1,4 +1,10 @@
 import type { ProductCategory, ProductDetail } from '@/types/product';
+import homeWashingMachine from '@/assets/images/products/home-washing-machine.png';
+import homeWashingMachine2 from '@/assets/images/products/home-washing-machine-2.png';
+import homeWashingMachine3 from '@/assets/images/products/home-washing-machine-3.png';
+import businessWashingMachine from '@/assets/images/products/business-washing-machine.png';
+import samsungBoard from '@/assets/images/products/samsung-board.png';
+import lgBoard from '@/assets/images/products/lg-board.png';
 
 /**
  * Offline fallback catalog, shaped exactly like the saatmenu-integration
@@ -22,8 +28,8 @@ export const MOCK_PRODUCTS: ProductDetail[] = [
     currency: 'USD',
     categoryId: 'cat-home',
     categoryName: 'Home',
-    image: '/images/products/home-washing-machine.png',
-    images: ['/images/products/home-washing-machine.png'],
+    image: homeWashingMachine,
+    images: [homeWashingMachine],
     isAvailable: true,
     productType: 'Washing Machine',
     brand: 'SAAT Wash',
@@ -50,8 +56,8 @@ export const MOCK_PRODUCTS: ProductDetail[] = [
     currency: 'USD',
     categoryId: 'cat-home',
     categoryName: 'Home',
-    image: '/images/products/home-washing-machine-2.png',
-    images: ['/images/products/home-washing-machine-2.png'],
+    image: homeWashingMachine2,
+    images: [homeWashingMachine2],
     isAvailable: true,
     productType: 'Washing Machine',
     brand: 'SAAT Wash',
@@ -78,8 +84,8 @@ export const MOCK_PRODUCTS: ProductDetail[] = [
     currency: 'USD',
     categoryId: 'cat-home',
     categoryName: 'Home',
-    image: '/images/products/home-washing-machine-3.png',
-    images: ['/images/products/home-washing-machine-3.png'],
+    image: homeWashingMachine3,
+    images: [homeWashingMachine3],
     isAvailable: true,
     productType: 'Washing Machine',
     brand: 'SAAT Wash',
@@ -106,8 +112,8 @@ export const MOCK_PRODUCTS: ProductDetail[] = [
     currency: 'USD',
     categoryId: 'cat-business',
     categoryName: 'Business',
-    image: '/images/products/business-washing-machine.png',
-    images: ['/images/products/business-washing-machine.png'],
+    image: businessWashingMachine,
+    images: [businessWashingMachine],
     isAvailable: true,
     productType: 'Washing Machine',
     brand: 'SAAT Wash',
@@ -134,8 +140,8 @@ export const MOCK_PRODUCTS: ProductDetail[] = [
     currency: 'USD',
     categoryId: 'cat-replacement',
     categoryName: 'Replacement Boards',
-    image: '/images/products/samsung-board.png',
-    images: ['/images/products/samsung-board.png'],
+    image: samsungBoard,
+    images: [samsungBoard],
     isAvailable: true,
     productType: 'Machine Board',
     brand: 'Samsung',
@@ -162,8 +168,8 @@ export const MOCK_PRODUCTS: ProductDetail[] = [
     currency: 'USD',
     categoryId: 'cat-replacement',
     categoryName: 'Replacement Boards',
-    image: '/images/products/lg-board.png',
-    images: ['/images/products/lg-board.png'],
+    image: lgBoard,
+    images: [lgBoard],
     isAvailable: true,
     productType: 'Machine Board',
     brand: 'LG',

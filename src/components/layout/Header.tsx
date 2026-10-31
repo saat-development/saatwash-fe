@@ -6,6 +6,7 @@ import type { Language } from '@/context/LanguageContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { resolveMediaUrl } from '@/api/publicAxios';
+import fallbackLogo from '@/assets/images/logo.png';
 const navLabels = {
   en: {
     home: 'Home',
@@ -40,7 +41,7 @@ export default function Header() {
   const languageMenuRef = useRef<HTMLDivElement>(null);
   const { language, setLanguage } = useLanguage();
   const { data: siteSettings } = useSiteSettings();
-  const logoUrl = resolveMediaUrl(siteSettings?.logoMedia?.url) ?? '/logo.png';
+  const logoUrl = resolveMediaUrl(siteSettings?.logoMedia?.url) ?? fallbackLogo;
   const brandName = siteSettings?.brandName ?? 'SAAT Wash';
   const navItems = [
     { label: navLabels[language].home, href: '/' },

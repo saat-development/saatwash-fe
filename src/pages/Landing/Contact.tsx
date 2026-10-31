@@ -11,6 +11,7 @@ import {
   pickContactInfoItems,
   pickOfficeDetails,
 } from '@/lib/content';
+import supportImage from '@/assets/images/support.png';
 
 const iconMap = { Phone, Mail, MapPin, Clock } as const;
 type IconName = keyof typeof iconMap;
@@ -144,7 +145,7 @@ export default function Contact() {
   const helpDescription =
     helpTranslation?.description ??
     'Whether you have questions about our products, need technical support, or want to learn more about SaatWash, our team is here to assist you. We are committed to providing friendly, reliable, and timely support to ensure you have the best experience with our services.';
-  const helpImage = useMediaUrl(helpSection?.primaryMediaId) ?? '/images/support.png';
+  const helpImage = useMediaUrl(helpSection?.primaryMediaId) ?? supportImage;
 
   // Each CMS-backed section, keyed by the sectionKey the admin reorders in
   // "Reorder CMS Sections" — rendered below in displayOrder, not this fixed

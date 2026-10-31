@@ -6,6 +6,7 @@ import { useMediaUrl } from '@/hooks/useMediaUrl';
 import { useLanguage } from '@/context/LanguageContext';
 import { pickTranslation, indexSectionsByPage, pickCardItems } from '@/lib/content';
 import type { CardsContentJson } from '@/types/content';
+import aboutHeroImage from '@/assets/images/about-hero.png';
 
 const defaultHeroHighlights = [
   {
@@ -75,7 +76,7 @@ export default function About() {
   const heroDescription =
     heroTranslation?.description ??
     'SAAT Wash brings practical equipment, easy operation, and reliable support to commercial and household laundry operations. Our focus is on real-world performance, not just polished visuals.';
-  const heroImage = heroMediaUrl ?? '/images/about-hero.png';
+  const heroImage = heroMediaUrl ?? aboutHeroImage;
   const heroHighlights = pickCardItems(
     (heroTranslation?.contentJson as CardsContentJson | undefined)?.items,
     defaultHeroHighlights,
