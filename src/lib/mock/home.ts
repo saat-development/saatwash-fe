@@ -1,3 +1,8 @@
+import heroMachine from '@/assets/images/hero-machine.png';
+import heroMachine2 from '@/assets/images/hero-machine-2.png';
+import heroMachine3 from '@/assets/images/hero-machine-3.png';
+import aboutImage from '@/assets/images/about.jpg';
+
 export const homeData = {
   hero: {
     title: 'Precision Hygiene.\nSystematic Order.',
@@ -5,11 +10,7 @@ export const homeData = {
       'Empowering property owners with smart washing solutions and professional hygiene management.',
     primaryButton: 'Browse Machine Solutions',
     secondaryButton: 'More About SAAT Wash',
-    images: [
-      '/images/hero-machine.png',
-      '/images/hero-machine-2.png',
-      '/images/hero-machine-3.png',
-    ],
+    images: [heroMachine, heroMachine2, heroMachine3],
   },
 
   benefits: [
@@ -96,7 +97,7 @@ export const homeData = {
     title: 'About SAAT Wash',
     description:
       'SAAT Wash provides smart laundry solutions for both households and businesses, offering IoT-enabled self-service washing and drying services that deliver a convenient, efficient, and reliable laundry experience across Cambodia.',
-    image: '/images/about.jpg',
+    image: aboutImage,
 
     features: [
       {

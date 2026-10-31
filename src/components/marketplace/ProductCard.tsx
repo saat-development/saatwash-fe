@@ -5,12 +5,13 @@ import { pickDefaultVariant } from '@/services/product.service';
 import { useAnalytics } from '@/hooks/useAnalytics';
 import { useLanguage } from '@/context/LanguageContext';
 import OrderModal from './OrderModal';
+import heroMachine from '@/assets/images/hero-machine.png';
 
 interface Props {
   product: Product;
 }
 
-const FALLBACK_IMAGE = '/images/hero-machine.png';
+const FALLBACK_IMAGE = heroMachine;
 
 const content = {
   en: {

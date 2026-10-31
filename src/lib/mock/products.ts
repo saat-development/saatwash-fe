@@ -1,5 +1,12 @@
 // Legacy fixture kept only for lib/mock/products.test.ts. The app itself now
 // fetches real products from the SaatMenu API — see src/services/product.service.ts.
+import homeWashingMachine from '@/assets/images/products/home-washing-machine.png';
+import homeWashingMachine2 from '@/assets/images/products/home-washing-machine-2.png';
+import homeWashingMachine3 from '@/assets/images/products/home-washing-machine-3.png';
+import businessWashingMachine from '@/assets/images/products/business-washing-machine.png';
+import samsungBoard from '@/assets/images/products/samsung-board.png';
+import lgBoard from '@/assets/images/products/lg-board.png';
+
 interface MockProduct {
   id: string;
   name: string;
@@ -26,7 +33,7 @@ export const products: MockProduct[] = [
     brand: 'SAAT Wash',
     price: 899,
     currency: 'USD',
-    image: '/images/products/home-washing-machine.png',
+    image: homeWashingMachine,
     rating: 4.8,
     reviews: 25,
     stock: 10,
@@ -41,7 +48,7 @@ export const products: MockProduct[] = [
     brand: 'SAAT Wash',
     price: 749,
     currency: 'USD',
-    image: '/images/products/home-washing-machine-2.png',
+    image: homeWashingMachine2,
     rating: 4.6,
     reviews: 18,
     stock: 12,
@@ -56,7 +63,7 @@ export const products: MockProduct[] = [
     brand: 'SAAT Wash',
     price: 899,
     currency: 'USD',
-    image: '/images/products/home-washing-machine-3.png',
+    image: homeWashingMachine3,
     rating: 4.8,
     reviews: 16,
     stock: 8,
@@ -71,7 +78,7 @@ export const products: MockProduct[] = [
     brand: 'SAAT Wash',
     price: 2500,
     currency: 'USD',
-    image: '/images/products/business-washing-machine.png',
+    image: businessWashingMachine,
     rating: 4.9,
     reviews: 18,
     stock: 5,
@@ -86,7 +93,7 @@ export const products: MockProduct[] = [
     brand: 'Samsung',
     price: 120,
     currency: 'USD',
-    image: '/images/products/samsung-board.png',
+    image: samsungBoard,
     rating: 4.7,
     reviews: 12,
     stock: 20,
@@ -101,7 +108,7 @@ export const products: MockProduct[] = [
     brand: 'LG',
     price: 150,
     currency: 'USD',
-    image: '/images/products/lg-board.png',
+    image: lgBoard,
     rating: 4.6,
     reviews: 9,
     stock: 15,

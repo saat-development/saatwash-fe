@@ -7,8 +7,9 @@ import type {
   ProductSummary,
   ProductVariant,
 } from '@/types/product';
+import heroMachine from '@/assets/images/hero-machine.png';
 
-const FALLBACK_IMAGE = '/images/hero-machine.png';
+const FALLBACK_IMAGE = heroMachine;
 
 /** The variant a product's card/detail page selects and displays by default: the active default variant, or the first active one. */
 export function pickDefaultVariant(variants: ProductVariant[]): ProductVariant | null {

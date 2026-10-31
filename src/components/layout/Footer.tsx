@@ -3,6 +3,7 @@ import { FaFacebook, FaLinkedin } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { resolveMediaUrl } from '@/api/publicAxios';
+import fallbackLogo from '@/assets/images/logo.png';
 import { useLanguage } from '@/context/LanguageContext';
 
 // `footerLabels.description` is the bilingual default shown only when the
@@ -63,7 +64,7 @@ export default function Footer() {
   const { language } = useLanguage();
   const labels = footerLabels[language];
   const { data: siteSettings } = useSiteSettings();
-  const logoUrl = resolveMediaUrl(siteSettings?.logoMedia?.url) ?? '/logo.png';
+  const logoUrl = resolveMediaUrl(siteSettings?.logoMedia?.url) ?? fallbackLogo;
   const brandName = siteSettings?.brandName ?? 'SAAT Wash';
   const contactEmail = siteSettings?.contactEmail ?? 'contact@saatwash.com';
   const contactPhone = siteSettings?.contactPhone ?? '+855 12 345 678';
